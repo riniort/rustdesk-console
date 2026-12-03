@@ -1,8 +1,8 @@
-# console-rustdesk
+# rustdesk-console
 
 A web console for a self-hosted **RustDesk Server OSS** (hbbs/hbbr).
 
-[Project website](https://riniort.github.io/console-rustdesk/)
+[Project website](https://riniort.github.io/rustdesk-console/)
 
 ## What it does
 
