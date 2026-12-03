@@ -24,3 +24,20 @@ function updateLanguageLinks() {
 }
 updateLanguageLinks();
 window.addEventListener("hashchange", updateLanguageLinks);
+
+const setupButton = document.getElementById("copy-setup");
+const setupPrompt = document.getElementById("setup-prompt");
+const copyStatus = document.getElementById("copy-status");
+const english = document.documentElement.lang === "en";
+setupButton.hidden = false;
+setupButton.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(setupPrompt.value);
+    copyStatus.textContent = english ? "Copied. Paste into your AI agent." : "คัดลอกแล้ว นำไปวางในแชต AI ได้เลย";
+  } catch {
+    document.getElementById("prompt-details").open = true;
+    setupPrompt.focus();
+    setupPrompt.select();
+    copyStatus.textContent = english ? "Use Copy on the selected text." : "เลือกข้อความไว้แล้ว ใช้คำสั่งคัดลอกของเครื่อง";
+  }
+});

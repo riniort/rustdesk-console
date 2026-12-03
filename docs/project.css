@@ -7,3 +7,8 @@ nav a[aria-current]{font-weight:700;text-decoration-thickness:3px;text-decoratio
 .guide h2{line-height:1.25}.guide article+article{margin-top:1.5rem}.guide h3{font-size:1.14rem;margin:0 0 .35rem}.guide p{margin:0;max-width:70ch}
 code{overflow-wrap:anywhere;background:#eef1ea;padding:.08em .25em;border-radius:4px}
 @media(max-width:760px){.guide{grid-template-columns:1fr;gap:14px}header nav{gap:.7rem}.guide h2{margin:0}}
+
+.agent-setup { padding: 1.2rem; margin-bottom: 1.5rem; background: #e4eee7; border-radius: 10px; }
+.agent-setup button { margin: .8rem 0; background: #234d47; color: white; }
+.agent-setup summary { cursor: pointer; text-decoration: underline; }
+.agent-setup textarea { box-sizing: border-box; width: 100%; margin-top: .7rem; padding: .7rem; font: inherit; resize: vertical; }
