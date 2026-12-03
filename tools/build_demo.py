@@ -33,6 +33,14 @@ page = page[:start] + """      const availablePages = {overview: pages.overview,
 start = page.index("        let res;", page.index("async function api("))
 end = page.index("        if (approvalRead &&", start)
 page = page[:start] + "        const data = await demoData(path, body);\n" + page[end:]
+replace_once('<select id="language"', '<span class="demo-language"><select id="language"')
+replace_once('</select>\n        <details class="menu" id="approvals"', '</select></span>\n        <details class="menu" id="approvals"')
+replace_once('</style>', """  .demo-language {display:inline-flex; position:relative; width:44px; height:44px;
+        border:1px solid var(--line); border-radius:6px; background:var(--surface) url(flag-th.svg) center/27px 18px no-repeat}
+      html:lang(en) .demo-language {background-image:url(flag-en.svg)}
+      .demo-language:focus-within {outline:2px solid var(--accent); outline-offset:2px}
+      .demo-language select {position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer}
+    </style>""")
 replace_once('</style>', '''  .demo-navigation {display:flex; flex-wrap:wrap; align-items:center; gap:.5rem 1rem; margin-bottom:1rem}
       .demo-home {display:inline-flex; align-items:center; gap:.55rem; min-height:44px; padding:0 1rem;
         border:1px solid var(--accent); border-radius:8px; background:var(--surface); color:inherit;
