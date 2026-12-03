@@ -3,14 +3,15 @@
 <title>RustDesk Console guide · Console for RustDesk Server OSS</title><meta name="description" content="Manage devices, accounts and services on your own RustDesk server. Set up both ends of a connection and diagnose problems from the affected device.">
 <link rel="alternate" hreflang="th" href="./"><link rel="alternate" hreflang="en" href="en.html">
 <link rel="stylesheet" href="project.css"><script src="project.js" defer></script></head><body>
-<header><strong><span class="mark" aria-hidden="true">&gt;_</span>RustDesk Console</strong>
-<nav aria-label="Language and source"><a class="language" lang="th" hreflang="th" href="./">ไทย</a> <a class="language" lang="en" hreflang="en" href="en.html" aria-current="page">English</a><a href="https://github.com/riniort/console-rustdesk">GitHub</a></nav></header>
-<main><section class="hero"><div><h1>Console for<span>RustDesk OSS</span></h1><p>Manage devices, accounts and services on your own RustDesk server. Set up both ends of a connection and diagnose problems from the affected device.</p>
-<a class="button" href="#install">Get started</a></div>
+<header><strong><span class="mark" aria-hidden="true"></span>RustDesk Console</strong>
+<nav aria-label="Language and source"><a class="language" lang="th" hreflang="th" href="./">ไทย</a> <a class="language" lang="en" hreflang="en" href="en.html" aria-current="page">English</a><a href="demo-en.html">Demo</a><a href="https://github.com/riniort/console-rustdesk">GitHub</a></nav></header>
+<main><section class="hero"><div class="intro"><h1>RustDesk<span>Console<span class="stop">.</span></span></h1><p>Manage devices, accounts and services on your own RustDesk server. Set up both ends of a connection and diagnose problems from the affected device.</p>
+<div class="cta"><a class="button" href="demo-en.html">Launch demo</a><a href="#install">Installation guide</a></div></div>
+<div class="plate" aria-hidden="true"><div class="orbit"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i><i style="--i:7"></i><i style="--i:8"></i><i style="--i:9"></i><i style="--i:10"></i><i style="--i:11"></i><i style="--i:12"></i><i style="--i:13"></i><i style="--i:14"></i><i style="--i:15"></i><i style="--i:16"></i><i style="--i:17"></i><i style="--i:18"></i><i style="--i:19"></i><i style="--i:20"></i><i style="--i:21"></i><i style="--i:22"></i><i style="--i:23"></i></div><span class="cross first"></span><span class="cross last"></span></div></section>
 <div class="stage"><div class="preview"><h2>Explore the console</h2>
 <div class="tabs" role="group" aria-label="Choose an example"><button aria-pressed="true">Services</button><button aria-pressed="false">Devices</button><button aria-pressed="false">Address books</button></div>
 <div id="rows" aria-live="polite"><div class="item"><b>hbbs</b><span>ID server</span></div><div class="item"><b>hbbr</b><span>Relay server</span></div></div></div>
-<div class="demoCaption">Illustrative data for this feature preview</div></div></section>
+<div class="demoCaption">Illustrative data for this feature preview</div></div>
 <nav class="contents" aria-label="Guide contents"><a href="#install">First-time setup</a><a href="#connect">Connect both devices</a><a href="#team">Accounts, devices and teams</a><a href="#diagnose">Troubleshoot a connection</a><a href="#recovery">Back up and recover</a><a href="#api">Work with the API</a></nav><section class="guide" id="install"><h2>First-time setup</h2><div><aside class="agent-setup"><h3>Set up with an AI agent</h3><p>Copy this prompt and paste it into your AI agent on the machine you want to set up.</p>
 <button id="copy-setup" type="button" hidden>Click to copy prompt</button> <span id="copy-status" role="status"></span>
 <details id="prompt-details"><summary>Read the prompt</summary><textarea id="setup-prompt" rows="8" readonly aria-label="Set up with an AI agent">Help me install the self-hosted Console for RustDesk Server OSS from https://github.com/riniort/console-rustdesk. Read its README, compose.yaml and .env.example first.
