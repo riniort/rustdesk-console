@@ -16,6 +16,7 @@ replace_once('<link rel="service-desc" href="/api/session" type="application/jso
              """<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'; object-src 'none'">
     <link rel="icon" href="data:,">
     <script>""" + (ROOT / "tools/demo-data.js").read_text(encoding="utf-8-sig") + """</script>""")
+replace_once("</head>", '<link rel="stylesheet" href="demo-launch.css"><script src="demo-launch.js" defer></script></head>')
 for token, value in {"ROLE": "admin", "USER": "demo", "CSRF": "demo", "SERVER_NAME": "Demo Studio",
                      "AVATAR_ID": "13", "BACKUP_JS": "", "CAN_ENROLL": "false",
                      "CAN_MANAGE_GROUPS": "false", "USER_TOTP_REQUIRED": "false",
