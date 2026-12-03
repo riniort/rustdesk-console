@@ -14,7 +14,8 @@ def replace_once(old, new):
 
 replace_once('<link rel="service-desc" href="/api/session" type="application/json" />',
              """<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'; object-src 'none'">
-    <script src="demo.js"></script>""")
+    <link rel="icon" href="data:,">
+    <script>""" + (ROOT / "tools/demo-data.js").read_text(encoding="utf-8-sig") + """</script>""")
 for token, value in {"ROLE": "admin", "USER": "demo", "CSRF": "demo", "SERVER_NAME": "Demo Studio",
                      "AVATAR_ID": "13", "BACKUP_JS": "", "CAN_ENROLL": "false",
                      "CAN_MANAGE_GROUPS": "false", "USER_TOTP_REQUIRED": "false",
@@ -45,5 +46,24 @@ replace_once('      navigate();\n    </script>', '''      for (const id of ["ser
 replace_once('return localStorage.getItem(languageKey) === "en" ? "en" : "th";', 'return "th";')
 replace_once('url.searchParams.delete("lang");', 'url.searchParams.set("lang", selector.value);')
 replace_once('const approvalSession = "demo";', 'const approvalSession = String(performance.timeOrigin);')
+start = page.index("        const consoleURL", page.index("function enrollmentPrompt"))
+end = page.index("\n      }", start)
+page = page[:start] + """        const url = new URL(location.href);
+        url.hash = "mine";
+        return t("เปิดเดโมที่ ", "Open the demo at ") + url.href + "\\n" +
+          t("ใช้ข้อมูลตัวอย่างในแท็บนี้เท่านั้น เลือก เพิ่มอุปกรณ์ แล้วใช้ ID ตัวอย่างที่ฟอร์มแสดง",
+            "Use the sample data in this tab. Select Add device and use the sample ID shown in the form.") +
+          (id ? t(" ID ที่กรอกไว้ ", " Entered ID: ") + JSON.stringify(id) : "");
+""" + page[end:]
+start = page.index('            form.querySelector(".alert").before(devicePromptControl')
+page = page[:start] + """            const input = form.elements.namedItem("id");
+            const sample = demoDevices.find(d => !d.owner && !demoRequests.some(r => r.id === d.id))
+              ?? demoDevices.find(d => !d.owner);
+            input.value = sample?.id || "";
+            form.querySelector(".hint").textContent = sample
+              ? t("ลองเพิ่มเครื่องตัวอย่างด้วย ID นี้", "Try adding the sample device with this ID.")
+              : t("เพิ่มเครื่องตัวอย่างครบแล้ว รีโหลดหน้าเพื่อเริ่มใหม่", "All sample devices have owners. Reload to start again.");
+            if (!sample) form.querySelector("[type=submit]").disabled = true;
+""" + page[start:]
 page = page.replace("rustdesk.console.", "rustdesk.demo.")
 (ROOT / "docs/demo.html").write_text(page, encoding="utf-8")

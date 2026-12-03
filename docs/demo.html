@@ -3,7 +3,74 @@
   <head>
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'; object-src 'none'">
-    <script src="demo.js"></script>
+    <link rel="icon" href="data:,">
+    <script>// All records belong to this page instance. No API or credentials are used.
+const demoStarted = new Date(Date.now() - 3 * 86400000).toISOString();
+const demoServices = ["hbbs", "hbbr"].map(name => ({
+  name, exists: true, running: true, started_at: demoStarted,
+  image: "rustdesk/rustdesk-server", restart_count: 0
+}));
+const demoLogs = Object.fromEntries(demoServices.map(s => [s.name, [
+  "[" + demoStarted + "] INFO " + s.name + " started",
+  "[demo] INFO " + (s.name === "hbbr" ? "Relay listener ready" : "Device registered: 100200301")
+]]));
+const demoDevices = [
+  ["100200301", "Studio desktop", "demo"],
+  ["100200302", "Support laptop", "mali"],
+  ["100200303", "Design workstation", ""],
+  ["100200304", "Training laptop", ""]
+].map(([id, name, owner], i) => ({
+  id, name, owner, note: "", ip: "192.0.2." + (10 + i), created_at: demoStarted,
+  device_key: id, revision: 1
+}));
+const demoRequests = [{ id: "100200303", username: "mali", revision: 1 }];
+async function demoData(path, body) {
+  const url = new URL(path, "https://demo.invalid/");
+  const endpoint = url.pathname.slice(1);
+  const device = body && demoDevices.find(d => d.id === (body.device_key || body.id));
+  if (endpoint === "approvals") return {accounts: 0, devices: demoRequests.length};
+  if (endpoint === "status") return { containers: demoServices };
+  if (endpoint === "config") return {lan_host: "192.0.2.20", public_host: "desk.example.org",
+    tailscale_host: "desk.example.ts.net", key: "DEMO-PUBLIC-KEY"};
+  if (endpoint === "logs") return {logs: demoLogs[url.searchParams.get("name")].slice(-Number(url.searchParams.get("tail"))).join("\n")};
+  if (endpoint === "action") {
+    const service = demoServices.find(s => s.name === body.name);
+    service.running = body.action !== "stop";
+    if (service.running) service.started_at = new Date().toISOString();
+    else service.finished_at = new Date().toISOString();
+    if (body.action === "restart") service.restart_count++;
+    demoLogs[service.name].push("[" + new Date().toISOString() + "] INFO " + service.name + ": " + body.action);
+    return {};
+  }
+  if (endpoint === "devices" && !body) {
+    const mine = url.searchParams.get("scope") === "mine";
+    return {devices: demoDevices.filter(d => !mine || d.owner === "demo"),
+      owners: ["demo", "mali"], requests: demoRequests.filter(r => !mine || r.username === "demo"),
+      require_approval: true};
+  }
+  if (endpoint === "devices" && device) {
+    Object.assign(device, {name: body.name, note: body.note, owner: body.owner ?? device.owner});
+    return {};
+  }
+  if (endpoint === "devices/review") {
+    const index = demoRequests.findIndex(r => r.id === body.id && r.username === body.username);
+    if (index >= 0) {
+      if (device && body.decision === "approve") device.owner = body.username;
+      demoRequests.splice(index, 1);
+    }
+    return {};
+  }
+  if (endpoint === "devices/request") {
+    if (!device || device.owner) throw Error(t("ลองใช้ ID ของเครื่องตัวอย่างที่ยังไม่มีเจ้าของ", "Use the ID of an unassigned demo device."));
+    device.owner = "demo";
+    for (let i = demoRequests.length - 1; i >= 0; i--) if (demoRequests[i].id === device.id) demoRequests.splice(i, 1);
+    saveApprovalCounts({devices: demoRequests.length});
+    return {state: "assigned"};
+  }
+  if (endpoint === "profile/avatar") return {};
+  throw Error(t("คำสั่งนี้ใช้ได้ในคอนโซลที่ติดตั้งแล้ว", "This operation requires an installed console."));
+}
+</script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>ภาพรวม · RustDesk</title>
     <script>
@@ -2336,28 +2403,13 @@ if ($addresses) {
         } catch (err) { toast(err.message, true); }
       }
       function enrollmentPrompt(id) {
-        const consoleURL = location.origin + (isAdmin ? "/#mine" : "/#devices");
-        const identify = id
-          ? t("ใช้ RustDesk ID ที่ฉันกรอกไว้ ", "Use the RustDesk ID I entered: ") + JSON.stringify(id)
-          : t("อ่าน RustDesk ID ของเครื่องนี้จากแอป RustDesk หากอ่านไม่ได้ ให้ถามฉันว่า ID ที่แอปแสดงคืออะไร",
-              "Read this device’s ID from the local RustDesk app. If you cannot read it, ask me for the ID shown in the app.");
-        const enroll = t("ตรวจเครื่องและคำขอของฉันด้วย GET /api/devices?scope=mine ถ้ามี ID นี้แล้วให้แจ้งสถานะ มิฉะนั้นเรียก POST /api/devices/request โดยส่ง id เป็นสตริง แล้วแจ้งว่าเพิ่มแล้วหรือรออนุมัติตามผลที่ระบบตอบ",
-          "Check my devices and requests using GET /api/devices?scope=mine. If the ID is already there, report its status. Otherwise call POST /api/devices/request with a JSON string field named id and report whether it was added or is pending approval.");
-        return [
-          t("ช่วยเพิ่มเครื่องนี้เข้าบัญชีของฉันใน RustDesk Console ที่ ", "Help me add this device to my account in RustDesk Console at ") + consoleURL,
-          t("ใช้แท็บคอนโซลที่ฉันล็อกอินอยู่ เรียก window.rustDeskConsole.describe() ตรวจบัญชีและคำสั่งที่ใช้ได้ แล้วอ่าน GET /api/docs?lang=th หากเข้าเซสชันไม่ได้ ให้ฉันเปิดคอนโซลและเข้าสู่ระบบเอง",
-            "Use my signed-in console tab. Call window.rustDeskConsole.describe() to check the account and available operations, then read GET /api/docs?lang=en. If the session is unavailable, ask me to open the console and sign in."),
-          t("ถ้าเครื่องที่จะเพิ่มลงทะเบียนกับเซิร์ฟเวอร์องค์กรแล้ว ให้ใช้ค่าเดิม สำหรับเครื่องใหม่ อ่าน GET /api/config แล้วเปิดหน้า “ตั้งค่า client” เลือก LAN, Internet หรือ Tailscale ตามเครือข่ายที่เครื่องนั้นเข้าถึง ใช้ ID server, Relay server พร้อมพอร์ต และ Public Key ตามแท็บที่เลือก เว้น API server สำหรับ OSS",
-            "Keep the settings on a device already registered with the organization’s server. For a new device, read GET /api/config and open Client setup. Choose LAN, Internet or Tailscale according to the network that device can reach. Use the tab’s ID server, relay with port and public key. Leave API server empty for OSS."),
-          identify,
-          enroll,
-          t("ถ้าได้ pending ให้แจ้งว่ารออนุมัติและหยุดส่งคำขอซ้ำ การเพิ่มเข้าบัญชีหรือเห็น Ready ยังไม่ยืนยันว่ารีโมตสำเร็จ",
-            "If pending, report that approval is outstanding and do not resubmit. Account ownership or a Ready indicator alone does not establish a working remote session."),
-          t("เมื่อตรวจการรีโมต ให้แยกผลของเครื่องควบคุมและเครื่องปลายทาง ตรวจ ID server, Relay และ Key ใน Settings ของแต่ละเครื่อง เปิด “ตั้งค่า client → ตรวจ DNS, พอร์ต และ Relay” รันคำสั่งบนแต่ละฝั่งแล้วเทียบผล DNS และ TCP พร้อมเวลา ถ้าเข้าถึงอีกเครื่องไม่ได้ ขอรายงานจากผู้ใช้เครื่องนั้น ผล TCP ไม่ยืนยัน UDP 21116",
-            "For a remote connection check, inspect the controlling device and the remote device separately. Check each client’s ID server, relay and key in Settings. In Client setup → Diagnose DNS, ports and relay, run the check on each side and compare timestamped DNS and TCP results. If you cannot access one device, ask its user for the reviewed report. TCP results do not verify UDP 21116."),
-          t("เปิด Log ของ client ทั้งสองฝั่งจากการเชื่อมต่อครั้งเดียวกัน หา relay_server แล้วเทียบ host:port ที่บันทึกกับ Relay ใน Settings หากตั้ง Tailscale หรือ Internet แต่ Log ระบุ LAN ให้รายงานจุดที่ต่างและขอผู้ดูแลตรวจ Relay ที่ hbbs ประกาศ อย่าสรุปว่าต้องใช้ Tailscale จากชื่อ .ts.net หรือจากการที่ติดตั้งแล้วเชื่อมได้เพียงอย่างเดียว ถ้าขาด Log หรือผลตรวจอีกฝั่ง ให้บอกว่ายังยืนยันเส้นทางไม่ได้",
-            "Read both client logs from the same connection attempt. Find relay_server and compare its host:port with each client’s relay setting. If a Tailscale or Internet configuration yields a LAN relay in the log, report the mismatch and ask the administrator to check the relay advertised by hbbs. A .ts.net name or success after installing Tailscale alone does not prove Tailscale is required. If logs or results from one side are missing, report the route as unconfirmed."),
-        ].join("\n\n");
+        const url = new URL(location.href);
+        url.hash = "mine";
+        return t("เปิดเดโมที่ ", "Open the demo at ") + url.href + "\n" +
+          t("ใช้ข้อมูลตัวอย่างในแท็บนี้เท่านั้น เลือก เพิ่มอุปกรณ์ แล้วใช้ ID ตัวอย่างที่ฟอร์มแสดง",
+            "Use the sample data in this tab. Select Add device and use the sample ID shown in the form.") +
+          (id ? t(" ID ที่กรอกไว้ ", " Entered ID: ") + JSON.stringify(id) : "");
+
       }
 
       function devicePromptControl(idInput) {
@@ -2406,6 +2458,14 @@ if ($addresses) {
                 toast(result.state === "pending" ? t("ส่งคำขอแล้ว รอผู้ดูแลอนุมัติ", "Request submitted for approval") : t("เพิ่มเข้าบัญชีแล้ว ลองใส่ ID จากเครื่องควบคุมและให้ปลายทางอนุญาตเพื่อทดสอบรีโมต", "Added to your account. Test a remote session from the controlling device and authorize it on the remote device."));
                 reloadDevices().catch((err) => toast(err.message, true));
               });
+            const input = form.elements.namedItem("id");
+            const sample = demoDevices.find(d => !d.owner && !demoRequests.some(r => r.id === d.id))
+              ?? demoDevices.find(d => !d.owner);
+            input.value = sample?.id || "";
+            form.querySelector(".hint").textContent = sample
+              ? t("ลองเพิ่มเครื่องตัวอย่างด้วย ID นี้", "Try adding the sample device with this ID.")
+              : t("เพิ่มเครื่องตัวอย่างครบแล้ว รีโหลดหน้าเพื่อเริ่มใหม่", "All sample devices have owners. Reload to start again.");
+            if (!sample) form.querySelector("[type=submit]").disabled = true;
             form.querySelector(".alert").before(devicePromptControl(form.elements.namedItem("id")));
           };
         }
