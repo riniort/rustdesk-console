@@ -1236,7 +1236,7 @@ async function demoData(path, body) {
         ><span class="parent"><span data-server-name>Demo Studio</span> &nbsp; /</span><b id="crumb"></b>
       </div>
       <div class="row top-actions">
-        <span class="demo-language"><select id="language" aria-label="ภาษา / Language">
+        <span class="demo-language"><select id="language" aria-label="ภาษา" data-en-label="Language">
           <option value="th" lang="th">ไทย</option>
           <option value="en" lang="en">English</option>
         </select></span>
@@ -1259,7 +1259,7 @@ async function demoData(path, body) {
           <div class="actions">
             <label class="theme-field"
               ><span data-en="Appearance">รูปแบบสี</span
-              ><select id="theme" aria-label="ธีม / Theme">
+              ><select id="theme" aria-label="ธีม" data-en-label="Theme">
                 <option value="system" data-en="System theme">ตามระบบ</option>
                 <option value="light" data-en="Light">สว่าง</option>
                 <option value="dark" data-en="Dark">มืด</option>
@@ -1994,6 +1994,11 @@ async function demoData(path, body) {
         $("services").onclick = serviceClick;
         loadOverview();
       }
+      const serviceActionLabel = {
+        start: t("เริ่ม", "Start"),
+        restart: t("เริ่มใหม่", "Restart"),
+        stop: t("หยุด", "Stop"),
+      };
       function serviceCard(c) {
         const unavailable = !c.exists,
           failed = c.error || c.unknown;
@@ -2007,7 +2012,7 @@ async function demoData(path, body) {
         const buttons = ["start", "restart", "stop"]
           .map(
             (a) =>
-              `<button data-action="${a}" data-name="${esc(c.name)}" ${unavailable || actionBusy || (a === "start" && c.running) || (a === "stop" && !c.running) ? "disabled" : ""}>${a[0].toUpperCase() + a.slice(1)}</button>`,
+              `<button data-action="${a}" data-name="${esc(c.name)}" ${unavailable || actionBusy || (a === "start" && c.running) || (a === "stop" && !c.running) ? "disabled" : ""}>${serviceActionLabel[a]}</button>`,
           )
           .join("");
         return `<article class="panel pad"><div class="servicehead"><div class="row"><span class="symbol">${icon("server")}</span><div><h3 class="mono">${esc(c.name)}</h3><small>${c.name === "hbbs" ? t("เซิร์ฟเวอร์ ID", "ID server") : c.name === "hbbr" ? t("เซิร์ฟเวอร์ Relay", "Relay server") : t("บริการ RustDesk", "RustDesk service")}</small></div></div>${status}</div>
@@ -2083,7 +2088,7 @@ async function demoData(path, body) {
           ++statusRequest;
           overviewBusy = false;
           document.querySelectorAll("#services button").forEach((b) => (b.disabled = true));
-          btn.innerHTML = spinner + esc(action);
+          btn.innerHTML = spinner + serviceActionLabel[action];
           try {
             await api("action", { name, action });
             toast(t("ดำเนินการกับ", "Updated") + " " + name + t(" แล้ว", ""));
