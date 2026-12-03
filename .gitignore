@@ -1,0 +1,15 @@
+.env
+data/
+console-data/
+__pycache__/
+*.pyc
+.venv/
+.dev/
+.env.*
+!.env.example
+*.rdbackup
+*.sqlite*
+*.pem
+*.key
+*.pfx
+id_ed25519*

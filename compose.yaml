@@ -1,0 +1,44 @@
+# RustDesk Server OSS and console
+#
+# Ports on the NAS (host network):
+#   21115/tcp      hbbs NAT type test
+#   21116/tcp+udp  hbbs ID registration / hole punching
+#   21117/tcp      hbbr relay
+#   127.0.0.1:21180  web console (only reachable through the Cloudflare tunnel)
+services:
+  hbbs:
+    container_name: hbbs
+    image: rustdesk/rustdesk-server:latest
+    command: hbbs
+    volumes:
+      - ./data:/root
+    network_mode: host
+    depends_on:
+      - hbbr
+    restart: unless-stopped
+
+  hbbr:
+    container_name: hbbr
+    image: rustdesk/rustdesk-server:latest
+    command: hbbr
+    volumes:
+      - ./data:/root
+    network_mode: host
+    restart: unless-stopped
+
+  console:
+    container_name: rustdesk-console
+    build: ./console
+    image: rustdesk-console:local
+    network_mode: host
+    env_file: .env
+    environment:
+      - LISTEN=127.0.0.1:21180
+      - CONTAINERS=hbbs,hbbr
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./data:/rustdesk-data:ro
+      - ./console-data:/data
+    depends_on:
+      - hbbs
+    restart: unless-stopped
