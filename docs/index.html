@@ -12,7 +12,7 @@
 <div id="rows" aria-live="polite"><div class="item"><b>hbbs</b><span>ID server</span></div><div class="item"><b>hbbr</b><span>Relay server</span></div></div></div>
 <div class="demoCaption">ข้อมูลตัวอย่างสำหรับสำรวจฟีเจอร์</div></div></section>
 <nav class="contents" aria-label="สารบัญ"><a href="#install">ติดตั้งครั้งแรก</a><a href="#connect">ตั้งค่าการเชื่อมต่อ</a><a href="#team">บัญชี อุปกรณ์ และทีม</a><a href="#diagnose">เมื่อเชื่อมต่อไม่ได้</a><a href="#recovery">สำรองและกู้คืน</a><a href="#api">ใช้ API กับ AI</a></nav><section class="guide" id="install"><h2>ติดตั้งครั้งแรก</h2><div><aside class="agent-setup"><h3>ให้ AI agent ช่วยติดตั้ง</h3><p>คัดลอกข้อความนี้ไปวางในแชต AI agent บนเครื่องที่ต้องการติดตั้งคอนโซล</p>
-<button id="copy-setup" type="button" hidden>คัดลอกคำสั่งติดตั้ง</button> <span id="copy-status" role="status"></span>
+<button id="copy-setup" type="button" hidden>คลิกเพื่อคัดลอกพรอมต์</button> <span id="copy-status" role="status"></span>
 <details id="prompt-details"><summary>อ่านข้อความคำสั่ง</summary><textarea id="setup-prompt" rows="8" readonly aria-label="ให้ AI agent ช่วยติดตั้ง">ช่วยติดตั้ง Console for RustDesk Server OSS จาก https://github.com/riniort/console-rustdesk บนเครื่องของฉัน อ่าน README, compose.yaml และ .env.example ของโปรเจกต์ก่อน
 
 ตรวจระบบปฏิบัติการ ความพร้อมของ Docker/Compose และดูว่ามี hbbs, hbbr หรือคอนโซลเดิมอยู่หรือไม่ ถ้ามีระบบเดิมให้รักษา .env กุญแจ บัญชี และข้อมูลเดิมไว้ หากยังไม่ทราบเครื่องปลายทางหรือ HTTPS URL ของคอนโซล ให้ถามฉันก่อน
