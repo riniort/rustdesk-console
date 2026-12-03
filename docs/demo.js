@@ -1,68 +1,61 @@
-const en = document.documentElement.lang === "en";
-const t = (thai, english) => en ? english : thai;
-const devices = [
-  {id:"100 200 301", name:t("เครื่องฝ่ายออกแบบ","Design workstation"), owner:"Studio", pending:true},
-  {id:"100 200 302", name:t("โน้ตบุ๊กสำนักงาน","Office laptop"), owner:"Office", pending:false},
-  {id:"100 200 303", name:t("เครื่องฝ่ายบริการ","Support desktop"), owner:"Support", pending:true}
-];
-const status = device => device.pending ? t("รออนุมัติ","Pending") : t("มอบหมายแล้ว","Assigned");
-let filter = "all", selected = devices[0];
-function draw() {
-  const shown = devices.filter(d => filter === "all" || (filter === "pending") === d.pending);
-  if (!shown.includes(selected)) selected = shown[0];
-  const list = document.getElementById("devices");
-  list.replaceChildren();
-  for (const d of shown) {
-    const button = document.createElement("button");
-    button.className = "device";
-    button.setAttribute("aria-pressed", String(selected === d));
-    const name = document.createElement("span"), state = document.createElement("small");
-    name.textContent = d.name; state.textContent = status(d); button.append(name,state);
-    button.onclick = () => {
-      selected = d; draw();
-      list.querySelector('[aria-pressed="true"]').focus();
-    };
-    list.append(button);
+// All records belong to this page instance. No API or credentials are used.
+const demoStarted = new Date(Date.now() - 3 * 86400000).toISOString();
+const demoServices = ["hbbs", "hbbr"].map(name => ({
+  name, exists: true, running: true, started_at: demoStarted,
+  image: "rustdesk/rustdesk-server", restart_count: 0
+}));
+const demoDevices = [
+  ["100200301", "Studio desktop", "demo"],
+  ["100200302", "Support laptop", "mali"],
+  ["100200303", "Design workstation", ""]
+].map(([id, name, owner], i) => ({
+  id, name, owner, note: "", ip: "192.0.2." + (10 + i), created_at: demoStarted,
+  device_key: id, revision: 1
+}));
+const demoRequests = [{ id: "100200303", username: "mali", revision: 1 }];
+async function demoData(path, body) {
+  const url = new URL(path, "https://demo.invalid/");
+  const endpoint = url.pathname.slice(1);
+  const device = body && demoDevices.find(d => d.id === (body.device_key || body.id));
+  if (endpoint === "approvals") return {accounts: 0, devices: demoRequests.length};
+  if (endpoint === "status") return { containers: demoServices };
+  if (endpoint === "config") return {lan_host: "192.0.2.20", public_host: "desk.example.org",
+    tailscale_host: "desk.example.ts.net", key: "DEMO-PUBLIC-KEY"};
+  if (endpoint === "logs") return {logs: demoServices.filter(s => s.name === url.searchParams.get("name"))
+    .map(s => "[" + s.started_at + "] INFO " + s.name + " started\n[demo] INFO " +
+      (s.name === "hbbr" ? "Relay listener ready" : "Device registered: 100200301")).join("\n")};
+  if (endpoint === "action") {
+    const service = demoServices.find(s => s.name === body.name);
+    service.running = body.action !== "stop";
+    if (service.running) service.started_at = new Date().toISOString();
+    else service.finished_at = new Date().toISOString();
+    if (body.action === "restart") service.restart_count++;
+    return {};
   }
-  const detail = document.getElementById("detail");
-  detail.replaceChildren();
-  if (!selected) {
-    list.textContent = t("ไม่มีอุปกรณ์ในรายการนี้","No devices in this view");
-    return;
+  if (endpoint === "devices" && !body) {
+    const mine = url.searchParams.get("scope") === "mine";
+    return {devices: demoDevices.filter(d => !mine || d.owner === "demo"),
+      owners: ["demo", "mali"], requests: demoRequests.filter(r => !mine || r.username === "demo"),
+      require_approval: true};
   }
-  const who = selected.pending ? t("ผู้ขอ","Requested by") : t("เจ้าของ","Owner");
-  detail.innerHTML = '<p class="id"></p><p class="owner"></p><form><label></label><button type="submit"></button></form>';
-  detail.querySelector(".id").textContent = "RustDesk ID · " + selected.id;
-  detail.querySelector(".owner").textContent = who + " · " + selected.owner;
-  const field = document.createElement("input");
-  field.name = "name"; field.required = true; field.maxLength = 80; field.value = selected.name;
-  const label = detail.querySelector("label");
-  label.textContent = t("ชื่ออุปกรณ์","Device name"); label.append(field);
-  detail.querySelector("form button").textContent = t("บันทึกชื่อ","Save name");
-  detail.querySelector("form").onsubmit = event => {
-    event.preventDefault();
-    const name = field.value.trim();
-    if (!name) { field.value = ""; field.reportValidity(); return; }
-    selected.name = name;
-    document.getElementById("feedback").textContent = t("บันทึกชื่อแล้ว · ","Name saved · ") + name;
-    draw(); detail.querySelector("input").focus();
-  };
-  if (selected.pending) {
-    const approve = document.createElement("button");
-    approve.className = "primary"; approve.textContent = t("อนุมัติคำขอ","Approve request");
-    approve.onclick = () => {
-      selected.pending = false;
-      document.getElementById("feedback").textContent = t("มอบหมายแล้ว · ","Assigned · ") + selected.name;
-      draw(); (list.querySelector('[aria-pressed="true"]') || document.querySelector('.filters [aria-pressed="true"]')).focus();
-    };
-    detail.append(approve);
+  if (endpoint === "devices" && device) {
+    Object.assign(device, {name: body.name, note: body.note, owner: body.owner ?? device.owner});
+    return {};
   }
+  if (endpoint === "devices/review") {
+    const index = demoRequests.findIndex(r => r.id === body.id && r.username === body.username);
+    if (index >= 0) {
+      if (device && body.decision === "approve") device.owner = body.username;
+      demoRequests.splice(index, 1);
+    }
+    return {};
+  }
+  if (endpoint === "devices/request") {
+    if (!device || device.owner) throw Error(t("ลองใช้ ID ของเครื่องตัวอย่างที่ยังไม่มีเจ้าของ", "Use the ID of an unassigned demo device."));
+    device.owner = "demo";
+    for (let i = demoRequests.length - 1; i >= 0; i--) if (demoRequests[i].id === device.id) demoRequests.splice(i, 1);
+    return {state: "assigned"};
+  }
+  if (endpoint === "profile/avatar") return {};
+  throw Error(t("คำสั่งนี้ใช้ได้ในคอนโซลที่ติดตั้งแล้ว", "This operation requires an installed console."));
 }
-const filters = document.querySelectorAll(".filters button");
-filters.forEach(button => button.onclick = () => {
-  filter = button.dataset.filter;
-  filters.forEach(item => item.setAttribute("aria-pressed", String(item === button)));
-  document.getElementById("feedback").textContent = "";
-  draw();
-});
-draw();

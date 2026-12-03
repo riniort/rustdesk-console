@@ -1,9 +1,3290 @@
 <!doctype html>
-<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>เดโมอุปกรณ์ · RustDesk Console</title><link rel="stylesheet" href="project.css"><script src="demo.js" defer></script></head><body>
-<header><a class="brand" href="./"><span class="mark" aria-hidden="true"></span>RustDesk Console</a><nav><a href="demo.html" lang="th" aria-current="page">ไทย</a><a href="demo-en.html" lang="en" >English</a><a href="./">คู่มือ</a></nav></header>
-<main class="lab"><h1>จัดการอุปกรณ์<span class="stop">.</span></h1>
-<p>ลองอนุมัติเครื่องและแก้ชื่อด้วยข้อมูลจำลอง การเปลี่ยนแปลงอยู่ในแท็บนี้จนกว่าจะโหลดหน้าใหม่</p>
-<div class="workbench"><div class="inventory"><h2>รายการอุปกรณ์</h2>
-<div class="filters" role="group" aria-label="กรองอุปกรณ์"><button data-filter="all" aria-pressed="true">ทั้งหมด</button><button data-filter="pending" aria-pressed="false">รออนุมัติ</button><button data-filter="assigned" aria-pressed="false">มอบหมายแล้ว</button></div>
-<div id="devices"></div></div><section class="inspector"><h2>รายละเอียดเครื่อง</h2><div id="detail"></div></section></div>
-<p role="status" id="feedback"></p><a href="./#team">อ่านเรื่องบัญชี อุปกรณ์ และทีม</a></main></body></html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'; object-src 'none'">
+    <script src="demo.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ภาพรวม · RustDesk</title>
+    <script>
+      (() => {
+        const key = "rustdesk.demo.theme";
+        const system = matchMedia("(prefers-color-scheme: dark)");
+        let preference = "system";
+        try {
+          preference = localStorage.getItem(key) || "system";
+        } catch {}
+        if (!["system", "light", "dark"].includes(preference)) preference = "system";
+        function apply() {
+          document.documentElement.dataset.theme =
+            preference === "system" ? (system.matches ? "dark" : "light") : preference;
+        }
+        apply();
+        system.addEventListener("change", apply);
+        document.addEventListener("DOMContentLoaded", () => {
+          const control = document.getElementById("theme");
+          control.value = preference;
+          control.addEventListener("change", () => {
+            preference = control.value;
+            try {
+              localStorage.setItem(key, preference);
+            } catch {}
+            apply();
+          });
+        });
+      })();
+    </script>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f7f8fa;
+        --surface: #fff;
+        --soft: #f1f3f5;
+        --ink: #22262c;
+        --muted: #58616c;
+        --line: #dfe2e6;
+        --accent: #f6821f;
+        --onaccent: #231609;
+        --active: #fff2e5;
+        --blue: #0051c3;
+        --green: #176841;
+        --greenbg: #e4f5eb;
+        --red: #ab3030;
+        --redbg: #fcecec;
+        --amber: #80510b;
+        --amberbg: #fff0cf;
+        --terminal: #1e232a;
+        --terminalText: #e1e5e9;
+        --shadow: 0 8px 28px #17233318;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #17191c;
+        --surface: #202326;
+        --soft: #2a2d32;
+        --ink: #f3f4f5;
+        --muted: #b2b8bf;
+        --line: #3b4046;
+        --active: #412f20;
+        --blue: #89baff;
+        --green: #89deab;
+        --greenbg: #203e2d;
+        --red: #ffaaaa;
+        --redbg: #492c30;
+        --amber: #ffd283;
+        --amberbg: #413622;
+        --terminal: #101214;
+        --shadow: 0 8px 28px #0004;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          14px/1.6 system-ui,
+          "Segoe UI",
+          "Noto Sans Thai",
+          "Leelawadee UI",
+          sans-serif;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      select,
+      input {
+        border: 1px solid var(--line);
+        background: var(--surface);
+        border-radius: 6px;
+        padding: 7px 11px;
+      }
+      button,
+      a {
+        touch-action: manipulation;
+      }
+      button {
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        font-weight: 550;
+      }
+      button:hover:not(:disabled),
+      summary:hover {
+        background: var(--soft);
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      .primary,
+      .primary:hover:not(:disabled) {
+        background: var(--accent);
+        color: var(--onaccent);
+        border-color: var(--accent);
+      }
+      .danger {
+        color: var(--red);
+      }
+      :focus-visible {
+        outline: 2px solid var(--blue);
+        outline-offset: 3px;
+      }
+      a {
+        color: var(--blue);
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      svg {
+        width: 18px;
+        height: 18px;
+        flex: none;
+        vertical-align: middle;
+      }
+      .icon {
+        padding: 7px;
+      }
+      .quiet {
+        background: transparent;
+        border-color: transparent;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 26px;
+        font-weight: 650;
+      }
+      h2 {
+        font-size: 17px;
+      }
+      h3 {
+        font-size: 15px;
+      }
+      .muted,
+      small,
+      .hint {
+        color: var(--muted);
+      }
+      small,
+      .hint {
+        font-size: 13px;
+      }
+      code,
+      .mono {
+        font-family: ui-monospace, Consolas, monospace;
+      }
+      .row,
+      .brand,
+      .nav a,
+      .where,
+      summary,
+      .copy,
+      .tilehead,
+      .servicehead {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+      .spread,
+      .servicehead,
+      .tilehead {
+        justify-content: space-between;
+      }
+      .wrap {
+        flex-wrap: wrap;
+      }
+      .stack {
+        display: grid;
+        gap: 16px;
+      }
+      .panel,
+      .tile {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+      .pad,
+      .tile {
+        padding: 20px;
+      }
+      .side {
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: 232px;
+        background: var(--surface);
+        border-right: 1px solid var(--line);
+        z-index: 3;
+      }
+      .sidebody {
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        padding: 0 14px 16px;
+      }
+      .brand {
+        height: 66px;
+        padding: 0 12px;
+        font-size: 20px;
+        letter-spacing: -0.7px;
+      }
+      .brand svg,
+      .brandmark {
+        width: 30px;
+        height: 30px;
+        color: var(--accent);
+      }
+      .brand small {
+        font-size: 12px;
+        letter-spacing: 0;
+        border-left: 1px solid var(--line);
+        padding-left: 9px;
+      }
+      .nav {
+        margin-top: 24px;
+      }
+      .group {
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+        margin: 0 12px 7px;
+      }
+      .group:not(:first-child) {
+        margin-top: 26px;
+      }
+      .nav a {
+        position: relative;
+        padding: 9px 12px;
+        color: var(--muted);
+        border-radius: 6px;
+        margin: 3px 0;
+      }
+      .nav a[aria-current] {
+        color: var(--ink);
+        font-weight: 650;
+        background: var(--active);
+      }
+      .nav a[aria-current]:before {
+        content: "";
+        position: absolute;
+        left: 0;
+        height: 18px;
+        border-left: 3px solid var(--accent);
+        border-radius: 2px;
+      }
+      .host {
+        margin-top: auto;
+        border-top: 1px solid var(--line);
+        padding: 16px 10px 0;
+      }
+      .symbol {
+        display: inline-grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        background: var(--soft);
+        color: var(--muted);
+      }
+      .top {
+        margin-left: 232px;
+        height: 66px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--line);
+        padding: 0 36px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .where {
+        color: var(--muted);
+      }
+      .where b {
+        color: var(--ink);
+        font-weight: 550;
+      }
+      .avatar {
+        display: grid;
+        place-items: center;
+        background: var(--soft);
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        width: 30px;
+        height: 30px;
+      }
+      .menu {
+        position: relative;
+      }
+      .avatar svg.portrait, .avatar-grid svg.portrait { width: 100%; height: 100%; display: block; }
+      .avatar-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 5px; }
+      .avatar-grid label { position: relative; display: grid; place-items: center; padding: 3px; border: 2px solid transparent; border-radius: 10px; cursor: pointer; }
+      .avatar-grid label:has(:checked) { border-color: var(--blue); background: var(--soft); }
+      .avatar-grid label:focus-within { outline: 2px solid var(--ink); outline-offset: 1px; }
+      .avatar-grid svg.portrait { max-width: 52px; }
+      .menu summary {
+        cursor: pointer;
+        list-style: none;
+        padding: 5px;
+        border-radius: 5px;
+      }
+      .menu summary::-webkit-details-marker {
+        display: none;
+      }
+      .actions {
+        display: grid;
+        position: absolute;
+        right: 0;
+        min-width: 175px;
+        padding: 5px;
+        z-index: 5;
+        box-shadow: var(--shadow);
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 7px;
+      }
+      .actions a,
+      .actions button {
+        border: 0;
+        text-align: left;
+        justify-content: flex-start;
+        padding: 8px 10px;
+        font-weight: 500;
+        color: inherit;
+        border-radius: 4px;
+      }
+      .actions a:hover {
+        background: var(--soft);
+      }
+      #account .actions {
+        max-height: calc(100dvh - 64px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+      main {
+        margin-left: 232px;
+        padding: 32px clamp(20px, 3vw, 50px) 64px;
+      }
+      #content {
+        max-width: 1280px;
+        margin: auto;
+      }
+      .heading {
+        margin-bottom: 24px;
+      }
+      .heading p {
+        margin-top: 2px;
+        color: var(--muted);
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .tilehead {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .value {
+        font-size: 27px;
+        line-height: 1.25;
+        font-weight: 620;
+        display: block;
+        margin-top: 14px;
+        min-height: 34px;
+      }
+      .tile small {
+        display: block;
+        margin-top: 3px;
+      }
+      .sectionhead {
+        margin: 26px 0 12px;
+      }
+      .services,
+      .split {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .split {
+        grid-template-columns: 1.25fr 1fr;
+      }
+      .servicehead h3 {
+        font-size: 18px;
+      }
+      .meta {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 6px 12px;
+        margin: 18px 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .meta dd {
+        margin: 0;
+        text-align: right;
+        color: var(--ink);
+        overflow-wrap: anywhere;
+      }
+      .foot {
+        border-top: 1px solid var(--line);
+        margin-top: 16px;
+        padding-top: 14px;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 2px 9px;
+        color: var(--muted);
+        background: var(--soft);
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .pill:before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        background: currentColor;
+        border-radius: 50%;
+      }
+      .ok {
+        color: var(--green);
+        background: var(--greenbg);
+      }
+      .warn {
+        color: var(--amber);
+        background: var(--amberbg);
+      }
+      .bad {
+        color: var(--red);
+        background: var(--redbg);
+      }
+      .alert {
+        padding: 12px 15px;
+        border-radius: 6px;
+        background: var(--amberbg);
+        color: var(--amber);
+        overflow-wrap: anywhere;
+      }
+      .shortcuts {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+      .shortcut {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 16px;
+        color: var(--ink);
+      }
+      .shortcut svg:last-child {
+        margin-left: auto;
+      }
+      .shortcut small {
+        display: block;
+      }
+      .tabs {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+        border-bottom: 1px solid var(--line);
+        margin: 12px 0 20px;
+      }
+      .tabs button {
+        border: 0;
+        border-radius: 0;
+        border-bottom: 2px solid transparent;
+        background: transparent;
+      }
+      .tabs button[aria-pressed="true"] {
+        border-color: var(--accent);
+        font-weight: 700;
+      }
+      #clientDiagnosis, #clientDiagnosis .field, #clientDiagnosis .stack { min-width: 0; }
+      #clientDiagnosis .stack { grid-template-columns: minmax(0, 1fr); }
+      #clientDiagnosis textarea, #clientDiagnosis select, #clientDiagnosis input { width: 100%; min-width: 0; max-width: 100%; }
+      #clientDiagnosis summary { cursor: pointer; }
+      .copy {
+        padding: 7px 8px 7px 12px;
+        background: var(--soft);
+        border-radius: 6px;
+        justify-content: space-between;
+        margin: 4px 0 14px;
+      }
+      .copy code {
+        overflow-wrap: anywhere;
+      }
+      .steps {
+        list-style: none;
+        counter-reset: step;
+        padding: 0;
+        margin: 14px 0 0;
+      }
+      .steps li {
+        counter-increment: step;
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        padding: 10px 0;
+      }
+      .steps li:before {
+        content: counter(step);
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        min-width: 25px;
+        text-align: center;
+        font-weight: 600;
+      }
+      .toolbar {
+        padding: 16px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .toolbar label:has(#bookSelect) {
+        max-width: 100%;
+        min-width: 0;
+      }
+      #bookSelect {
+        max-width: 100%;
+        text-overflow: ellipsis;
+      }
+      .tablewrap {
+        overflow: auto;
+        position: relative;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        white-space: nowrap;
+        text-align: left;
+      }
+      th,
+      td {
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        font-size: 12px;
+        background: var(--soft);
+        color: var(--muted);
+      }
+      th button {
+        border: 0;
+        background: transparent;
+        padding: 0;
+      }
+      tbody tr:last-child td {
+        border-bottom: 0;
+      }
+      tbody tr:hover {
+        background: var(--bg);
+      }
+      .empty {
+        text-align: center;
+        padding: 40px 20px;
+        color: var(--muted);
+      }
+      .empty svg {
+        display: block;
+        margin: 0 auto 12px;
+        width: 42px;
+        height: 42px;
+      }
+      .empty strong {
+        display: block;
+        color: var(--ink);
+      }
+      .logbox {
+        background: var(--terminal);
+        color: var(--terminalText);
+        height: clamp(280px, 48vh, 550px);
+        overflow: auto;
+        font:
+          13px/1.8 ui-monospace,
+          Consolas,
+          monospace;
+        padding: 16px;
+        white-space: pre;
+      }
+      .logbox.wrapped {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .level {
+        padding: 1px 4px;
+        border-radius: 3px;
+      }
+      .logbox .empty {
+        color: var(--terminalText);
+        font-family: system-ui, sans-serif;
+        white-space: normal;
+      }
+      .logbox .empty strong {
+        color: inherit;
+      }
+      .field {
+        display: grid;
+        gap: 5px;
+      }
+      .field input,
+      .field textarea {
+        min-width: 0;
+        width: 100%;
+      }
+      .field textarea {
+        font: inherit;
+        color: inherit;
+        background: var(--card, transparent);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 8px 10px;
+        resize: vertical;
+      }
+      .password {
+        display: flex;
+        gap: 6px;
+      }
+      .password input {
+        flex: 1;
+      }
+      .toolbar input[type="search"] {
+        max-width: 100%;
+      }
+      .check {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .check input {
+        accent-color: var(--blue);
+      }
+      dialog {
+        color: var(--ink);
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        width: min(440px, calc(100% - 28px));
+        padding: 22px;
+        max-height: 90dvh;
+      }
+      dialog::backdrop {
+        background: #11182080;
+      }
+      dialog h2 {
+        font-size: 19px;
+      }
+      dialog form {
+        margin-top: 18px;
+      }
+      .dialogfoot {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 6px;
+      }
+      .skeleton {
+        min-height: 120px;
+        border-radius: 7px;
+        background: linear-gradient(100deg, var(--soft) 20%, var(--surface) 40%, var(--soft) 60%);
+        background-size: 260% 100%;
+        animation: shine 1.5s linear infinite;
+      }
+      @keyframes shine {
+        to {
+          background-position: -160% 0;
+        }
+      }
+      .spinner {
+        width: 14px;
+        height: 14px;
+        border: 2px solid currentColor;
+        border-right-color: transparent;
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      #toasts {
+        position: fixed;
+        right: 15px;
+        top: 74px;
+        z-index: 8;
+        display: grid;
+        gap: 8px;
+        max-width: calc(100% - 30px);
+      }
+      .toast {
+        padding: 10px 16px;
+        border-radius: 7px;
+        border: 1px solid var(--line);
+        box-shadow: var(--shadow);
+      }
+      #hamburger {
+        display: none;
+      }
+      #drawer {
+        position: fixed;
+        inset: 0 auto 0 0;
+        margin: 0;
+        width: min(285px, 85vw);
+        height: 100dvh;
+        max-height: none;
+        padding: 0;
+        border-radius: 0;
+      }
+      .mobileclose {
+        margin-left: auto;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 1050px) {
+        .metrics {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @media (max-width: 899px) {
+        .side {
+          display: none;
+        }
+        .top,
+        main {
+          margin-left: 0;
+        }
+        .top {
+          padding: 0 16px;
+          height: 58px;
+        }
+        #hamburger {
+          display: inline-flex;
+        }
+        .where {
+          gap: 7px;
+        }
+        main {
+          padding: 22px 16px 40px;
+        }
+      }
+      @media (max-width: 650px) {
+        .split,
+        .services,
+        .shortcuts {
+          grid-template-columns: 1fr;
+        }
+        .pad,
+        .tile {
+          padding: 15px;
+        }
+        .metrics {
+          gap: 8px;
+        }
+        .value {
+          font-size: 23px;
+        }
+        .heading {
+          margin-bottom: 18px;
+        }
+        .heading h1 {
+          font-size: 24px;
+        }
+        .where .parent {
+          display: none;
+        }
+        .toolbar > * {
+          max-width: 100%;
+        }
+        .toolbar input[type="search"] {
+          min-width: 0;
+        }
+        .tilehead {
+          align-items: flex-start;
+        }
+        .tilehead svg {
+          width: 15px;
+        }
+        .top summary {
+          max-width: 52vw;
+        }
+        .username {
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .actions {
+          white-space: nowrap;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .skeleton,
+        .spinner {
+          animation: none;
+        }
+      }
+      .logdetail {
+        white-space: normal;
+        text-align: center;
+        font:
+          13px/1.6 system-ui,
+          sans-serif;
+      }
+      .logdetail summary {
+        display: list-item;
+        cursor: pointer;
+      }
+      .alert summary {
+        display: list-item;
+        cursor: pointer;
+      }
+      .actions[popover]:not(:popover-open) {
+        display: none;
+      }
+      .toast {
+        position: relative;
+      }
+      dialog .toast {
+        margin-top: 10px;
+      }
+      .top-actions {
+        min-width: 0;
+      }
+      .top .where {
+        min-width: 0;
+      }
+      .where b {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .top-actions select {
+        padding: 5px;
+        max-width: 90px;
+      }
+      @media (max-width: 650px) {
+        .top .username {
+          max-width: 16vw;
+        }
+        .top-actions {
+          gap: 3px;
+        }
+        .top {
+          gap: 6px;
+        }
+      }
+      .theme-field {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--line);
+        color: var(--muted);
+      }
+      .phone-brand {
+        display: none;
+      }
+      @media (max-width: 899px) {
+        .top {
+          position: sticky;
+          top: 0;
+          z-index: 4;
+        }
+        .phone-brand {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          font-size: 18px;
+          letter-spacing: -0.6px;
+          color: var(--ink);
+        }
+        .phone-brand svg {
+          width: 28px;
+          height: 28px;
+          color: var(--accent);
+        }
+        .where .parent,
+        .where #crumb {
+          display: none;
+        }
+        #hamburger,
+        #drawerclose,
+        .copy button,
+        button.icon {
+          min-width: 44px;
+          min-height: 44px;
+        }
+        .nav a,
+        .top summary,
+        .actions a,
+        .actions button,
+        .theme-field select {
+          min-height: 44px;
+        }
+      }
+      @media (max-width: 650px) {
+        main {
+          padding: 20px 14px max(36px, env(safe-area-inset-bottom));
+        }
+        .top {
+          padding: 0 8px;
+          gap: 4px;
+        }
+        .where,
+        .top summary {
+          gap: 4px;
+        }
+        .heading {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          gap: 5px 8px;
+          align-items: center;
+        }
+        .heading > div:first-child {
+          display: contents;
+        }
+        .heading h1 {
+          grid-column: 1;
+          line-height: 1.35;
+        }
+        .heading p {
+          grid-row: 2;
+          grid-column: 1/-1;
+          margin: 0;
+        }
+        .heading #pageaction {
+          grid-row: 1;
+          grid-column: 2;
+        }
+        .heading #pageaction:empty {
+          display: none;
+        }
+        .tile {
+          padding: 12px;
+        }
+        .tile .value {
+          margin-top: 5px;
+          min-height: 0;
+        }
+        .tilehead {
+          gap: 5px;
+        }
+        .tile small {
+          font-size: 12px;
+        }
+        .sectionhead {
+          margin: 20px 0 10px;
+        }
+        .services .foot button {
+          flex: 1;
+        }
+        button,
+        select,
+        .check {
+          min-height: 44px;
+        }
+        input:not([type="checkbox"]),
+        select {
+          font-size: 16px;
+        }
+        .toolbar input[type="search"] {
+          width: 100%;
+        }
+        .toolbar:has(#audituser) {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .top .username {
+          max-width: 14vw;
+        }
+        body:has(dialog[open]) {
+          overflow: hidden;
+        }
+      }
+      @media (max-width: 650px) {
+        #codeList table { white-space: normal; }
+        #codeList thead {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+        }
+        #codeList tbody, #codeList table { display: block; }
+        #codeList tbody tr {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          align-items: center;
+          gap: 6px;
+          padding: 12px 16px;
+          border-top: 1px solid var(--line);
+        }
+        #codeList td { padding: 0; border: 0; overflow-wrap: anywhere; }
+        #codeList td:first-child { font-weight: 600; }
+        #codeList td:nth-child(n+3) { grid-column: 1/-1; }
+        #codeList td[data-caption]::before {
+          content: attr(data-caption) " ";
+          color: var(--muted);
+        }
+        #codeList td:last-child { padding-top: 4px; }
+      }
+      @media (max-width: 360px) {
+        .top .username {
+          position: absolute;
+          clip-path: inset(50%);
+          height: 1px;
+          width: 1px;
+          overflow: hidden;
+        }
+        .phone-brand {
+          font-size: 16px;
+        }
+      }
+      .device-id {
+        display: grid;
+        justify-items: start;
+        gap: 4px;
+      }
+      .device-id button {
+        font-size: 13px;
+      }
+      .device-setup-link {
+        text-align: center;
+        margin: -16px 0 24px;
+      }
+      .device-setup-link a {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 44px;
+      }
+      .guide { max-width: 880px; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+      .guide details + details { border-top: 1px solid var(--line); }
+      .guide summary { cursor: pointer; padding: 14px 18px; font-weight: 600; }
+      .guide details[open] summary { color: var(--blue); }
+      .guide ol { margin: 0; padding: 0 24px 16px 42px; line-height: 1.7; }
+      .guide li + li { margin-top: 7px; }
+      .guide pre { overflow-x: auto; max-width: 100%; margin: 0 16px 14px; padding: 12px; background: var(--soft); }
+      .guide .topic-link { display: inline-block; margin: 0 18px 14px; }
+      #approvals summary {
+        min-width: 40px; min-height: 40px; display: flex; gap: 3px;
+        justify-content: center; align-items: center; background: white;
+        color: #323232; border: 1px solid var(--line); border-radius: 8px;
+      }
+      #approvals summary span { display: inline-flex; }
+      #approvals.has-pending summary { background: var(--accent); color: #241506; border-color: var(--accent); }
+      #approvalCount { font-size: 12px; font-variant-numeric: tabular-nums; }
+      #approvals .actions { width: 235px; }
+      #approvals .actions strong, #approvalError { padding: 8px 10px; }
+      #approvals a { display: flex; justify-content: space-between; gap: 8px; }
+      @media (max-width: 650px) {
+        #approvals .actions { position: fixed; right: 8px; top: 56px; max-width: calc(100vw - 16px); }
+        #approvals summary { min-height: 44px; }
+      }
+      @media (max-width: 480px) {
+        .top:has(#approvals:not([hidden])) .username {
+          position: absolute;
+          clip-path: inset(50%);
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+        }
+      }
+      @media (max-width: 360px) {
+        .top:has(#approvals:not([hidden])) .phone-brand b { display: none; }
+      }
+      .directory-row {display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:12px; padding:14px 18px; border-top:1px solid var(--line); overflow-wrap:anywhere}
+      .directory-row > div {min-width:0; max-width:100%}
+      .group-role {display:flex;align-items:center;justify-content:space-between;gap:8px;overflow-wrap:anywhere}
+      .group-members {display:grid; gap:6px; max-height:35vh; overflow:auto; border:1px solid var(--line); border-radius:8px}
+    </style>
+  </head>
+  <body>
+    <aside class="side" id="rail">
+      <div class="sidebody" id="sidebar">
+        <div class="brand">
+          <span data-i="brand"></span><b>RustDesk</b><small data-en="Console">คอนโซล</small
+          ><button
+            id="drawerclose"
+            class="icon quiet mobileclose"
+            aria-label="ปิดเมนู"
+            data-en-label="Close menu"
+            hidden
+            data-i="close"
+          ></button>
+        </div>
+        <nav class="nav" aria-label="เมนูหลัก" data-en-label="Main navigation" id="nav"></nav>
+        <div class="row host">
+          <span class="symbol" data-i="server"></span>
+          <div><b data-server-name>Demo Studio</b><br /><small>RustDesk Server OSS</small></div>
+        </div>
+      </div>
+    </aside>
+    <header class="top">
+      <div class="where">
+        <button
+          id="hamburger"
+          class="icon quiet"
+          aria-label="เปิดเมนู"
+          data-en-label="Open menu"
+          data-i="menu"
+        ></button
+        ><span class="phone-brand"><span data-i="brand"></span><b>RustDesk</b></span
+        ><span class="parent"><span data-server-name>Demo Studio</span> &nbsp; /</span><b id="crumb"></b>
+      </div>
+      <div class="row top-actions">
+        <select id="language" aria-label="ภาษา / Language">
+          <option value="th" lang="th">ไทย</option>
+          <option value="en" lang="en">English</option>
+        </select>
+        <details class="menu" id="approvals" hidden>
+          <summary aria-label="งานรออนุมัติ" data-en-label="Pending approvals">
+            <span data-i="bell"></span><b id="approvalCount" hidden></b>
+          </summary>
+          <div class="actions">
+            <strong data-en="Pending approvals">งานรออนุมัติ</strong>
+            <a href="#users"><span data-en="Accounts awaiting approval">บัญชีรออนุมัติ</span><b id="accountCount">…</b></a>
+            <a href="#devices"><span data-en="Device requests">คำขอเพิ่มอุปกรณ์</span><b id="deviceCount">…</b></a>
+            <small id="approvalError" hidden data-en="Unable to update counts">อัปเดตจำนวนไม่ได้</small>
+          </div>
+        </details>
+        <details class="menu" id="account">
+          <summary>
+            <span class="avatar" id="myAvatar" data-avatar="13"></span><b class="username">demo</b
+            ><span data-i="down"></span>
+          </summary>
+          <div class="actions">
+            <label class="theme-field"
+              ><span data-en="Appearance">รูปแบบสี</span
+              ><select id="theme" aria-label="ธีม / Theme">
+                <option value="system" data-en="System theme">ตามระบบ</option>
+                <option value="light" data-en="Light">สว่าง</option>
+                <option value="dark" data-en="Dark">มืด</option>
+              </select></label
+            ><a href="/enroll" id="enable2fa" data-en="Enable 2FA" hidden>เปิดใช้ 2FA</a
+            ><button id="serverSettings" hidden data-en="Server settings">ตั้งค่าเซิร์ฟเวอร์</button
+            ><button id="recoveryEmail" data-en="Recovery email">อีเมลกู้คืนบัญชี</button
+            ><button id="editAvatar" data-en="Profile picture">รูปโปรไฟล์</button
+            ><button id="changepw" data-en="Change password">เปลี่ยนรหัสผ่าน</button
+            ><a class="guide-link" href="./" data-en="Exit demo">ออกจากเดโม</a>
+          </div>
+        </details>
+      </div>
+    </header>
+    <main>
+      <div id="content"><p class="hint" style="margin:0 0 1rem">
+          <b data-en="Interactive demo">เดโมแอปจริง</b> · <span data-en="Sample data resets on reload.">ใช้ข้อมูลตัวอย่าง รีโหลดเพื่อเริ่มใหม่</span>
+          · <a class="guide-link" href="./" data-en="Project guide">คู่มือโครงการ</a></p>
+        <div class="row spread wrap heading">
+          <div>
+            <h1 id="title" tabindex="-1"></h1>
+            <p id="description"></p>
+          </div>
+          <div id="pageaction"></div>
+        </div>
+        <div id="view"></div>
+      </div>
+    </main>
+    <dialog id="drawer" aria-label="เมนูหลัก" data-en-label="Main navigation"></dialog>
+    <dialog id="modal" aria-labelledby="modalTitle">
+      <div class="row spread">
+        <h2 id="modalTitle"></h2>
+        <button
+          class="icon quiet"
+          id="dismiss"
+          aria-label="ปิด"
+          data-en-label="Close"
+          data-i="close"
+        ></button>
+      </div>
+      <div id="modalbody"></div>
+    </dialog>
+    <div id="toasts" role="status" aria-live="polite"></div>
+    <script>
+      ;
+      const languageKey = "rustdesk.demo.language";
+      function getLanguage() {
+        const query = new URLSearchParams(location.search).get("lang");
+        if (["th", "en"].includes(query)) return query;
+        try {
+          return "th";
+        } catch {
+          return "th";
+        }
+      }
+      const lang = getLanguage();
+      const t = (thai, english) => (lang === "en" ? english : thai);
+      document.documentElement.lang = lang;
+      const selector = document.getElementById("language");
+      selector.value = lang;
+      selector.onchange = () => {
+        const url = new URL(location.href);
+        try {
+          localStorage.setItem(languageKey, selector.value);
+          url.searchParams.set("lang", selector.value);
+        } catch {
+          url.searchParams.set("lang", selector.value);
+        }
+        if (url.href === location.href) location.reload();
+        else location.replace(url);
+      };
+      if (lang === "en")
+        document.querySelectorAll("[data-en],[data-en-label]").forEach((el) => {
+          if (el.dataset.en) el.textContent = el.dataset.en;
+          if (el.dataset.enLabel) el.setAttribute("aria-label", el.dataset.enLabel);
+        });
+      const messages = {
+        วันหมดอายุไม่ถูกต้อง: "Choose a future expiry date and time.",
+        จำนวนวันไม่ถูกต้อง: "Invalid validity period.",
+        ชื่อรหัสไม่ถูกต้อง: "Invalid code label.",
+        ไม่พบรหัสสมัคร: "Signup code not found.",
+        "บัญชีเปลี่ยนแล้ว กรุณาโหลดใหม่": "This account has changed. Reload the list.",
+        บัญชีนี้อยู่ระหว่างรอผู้ดูแลอนุมัติ: "This account is waiting for approval.",
+        ชื่อเซิร์ฟเวอร์ไม่ถูกต้อง: "Invalid server name.",
+        "ลองผิดหลายครั้งเกินไป กรุณารอ 15 นาที": "Too many attempts. Wait 15 minutes.",
+        "ขอเพิ่มอุปกรณ์บ่อยเกินไป กรุณารอ 15 นาที": "Too many device claims. Wait 15 minutes.",
+        "ไม่พบรายการ": "Entry not found.",
+        "รายการเปลี่ยนแล้ว กรุณาเปิดใหม่": "This entry changed. Close and reopen the form.",
+        "ข้อมูลไม่ถูกต้อง": "Invalid details.",
+        ไม่พบอุปกรณ์: "Device not found.",
+        ข้อมูลอุปกรณ์ไม่ถูกต้อง: "Invalid device details.",
+        "ข้อมูลเปลี่ยนแล้ว กรุณาเปิดรายการใหม่":
+          "This device has changed. Reopen the editor to load its current details.",
+        บันทึกอุปกรณ์ไม่สำเร็จ: "Unable to save device details.",
+        เปลี่ยนบทบาทของตัวเองไม่ได้: "You cannot change your own role.",
+        "ระบบส่งอีเมลยังไม่พร้อม กรุณาติดต่อผู้ดูแล":
+          "Email delivery is unavailable. Contact your administrator.",
+        "ส่งคำขอบ่อยเกินไป กรุณาลองใหม่ภายหลัง": "Too many requests. Try again later.",
+        "รหัสผ่านหรือรหัส 2FA ไม่ถูกต้อง": "Incorrect password or authenticator code.",
+        อีเมลไม่ถูกต้อง: "Invalid email address.",
+        ไม่มีสิทธิ์ใช้งาน: "Access denied.",
+        บทบาทไม่ถูกต้อง: "Invalid role.",
+        "ชื่อผู้ใช้ต้องยาว 3–32 ตัว ใช้ได้เฉพาะ a-z 0-9 . _ -":
+          "Use 3–32 lowercase letters, digits, periods, underscores or hyphens.",
+        "ยังไม่มีฐานข้อมูล (ยังไม่เคยมีเครื่องลงทะเบียน)": "The device database has not been created yet.",
+        "รหัสผ่านต้องยาวอย่างน้อย 10 ตัวอักษร": "The password must have at least 10 characters.",
+        "รหัสผ่านใหม่ต้องยาวอย่างน้อย 10 ตัว": "The new password must have at least 10 characters.",
+        รหัสผ่านปัจจุบันไม่ถูกต้อง: "The current password is incorrect.",
+        ลบบัญชีของตัวเองไม่ได้: "You cannot delete your own account.",
+        มีชื่อผู้ใช้นี้แล้ว: "This username is already taken.",
+        "ไม่พบตาราง peer": "The peer table is missing.",
+        ไม่พบผู้ใช้: "User not found.",
+      };
+      function serverMessage(value) {
+        return lang === "en" && Object.hasOwn(messages, value) ? messages[value] : value;
+      }
+
+      const CSRF = "demo";
+      const $ = (id) => document.getElementById(id);
+      const esc = (value) =>
+        String(value ?? "").replace(
+          /[&<>"']/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+        );
+      const paths = {
+        addressbook: '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="2"/><path d="M8 17c0-4 8-4 8 0M2 7h4m-4 5h4m-4 5h4"/>',
+        groups: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2"/><path d="M2 20v-2a7 7 0 0 1 14 0v2m1-6a5 5 0 0 1 5 5"/>',
+        bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 10h18c0-2-3-3-3-10ZM10 21h4"/>',
+        docs: '<path d="M3 4h5a5 5 0 0 1 4 2 5 5 0 0 1 4-2h5v15h-5a5 5 0 0 0-4 2 5 5 0 0 0-4-2H3zM12 6v15"/>',
+        codes: '<circle cx="8" cy="9" r="4"/><path d="m11 12 8 8 3-3-2-2-2 1-1-2"/>',
+        overview:
+          '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+        setup:
+          '<path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+        devices:
+          '<rect x="2" y="4" width="16" height="12" rx="2"/><path d="M6 20h8m-4-4v4"/><rect x="16" y="10" width="6" height="11" rx="1"/>',
+        logs: '<rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="m6 9 3 3-3 3m6 0h5"/>',
+        users:
+          '<circle cx="9" cy="8" r="3"/><path d="M2 20v-2a6 6 0 0 1 12 0v2m2-15a3 3 0 0 1 0 6m1 3a5 5 0 0 1 5 5"/>',
+        audit: '<path d="M3 5v5h5M3 10a9 9 0 1 1 1 7m8-10v5l3 2"/>',
+        server:
+          '<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h1m-1 11h1"/>',
+        user: '<circle cx="12" cy="8" r="3"/><path d="M5 20a7 7 0 0 1 14 0"/>',
+        down: '<path d="m6 9 6 6 6-6"/>',
+        menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
+        close: '<path d="m6 6 12 12M18 6 6 18"/>',
+        arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
+        clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',
+        refresh: '<path d="M20 4v6h-6m6 0A8 8 0 1 0 19 17"/>',
+        copy: '<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V3H3v13h5"/>',
+        plus: '<path d="M12 4v16M4 12h16"/>',
+        dots: '<path stroke-width="3" d="M5 12h.1m7 0h.1m7 0h.1"/>',
+        brand:
+          '<path fill="currentColor" stroke="none" d="M2 6a3 3 0 0 1 3-3h16v11H8l-6 5z"/><path fill="currentColor" stroke="none" opacity=".65" d="M10 16h12v3a2 2 0 0 1-2 2h-6l-4-3z"/><path stroke="var(--onaccent)" d="M6 8h10m-4-3 4 3-4 3"/>',
+      };
+      function icon(key) {
+        return (
+          '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">' +
+          paths[key === "mine" ? "devices" : key] +
+          "</svg>"
+        );
+      }
+      document.querySelectorAll("[data-i]").forEach((el) => (el.innerHTML = icon(el.dataset.i)));
+      // Five robot silhouettes and six expressions. IDs are stable across languages.
+      const robotHeads = [
+        'M10 19Q10 14 16 14H32Q38 14 38 20V33Q38 38 32 38H16Q10 38 10 32Z',
+        'M8 27Q8 12 24 12T40 27Q40 38 24 38T8 27Z',
+        'M9 18L16 12H32L39 18V32L32 38H16L9 32Z',
+        'M9 30L12 12L21 17H27L36 12L39 30Q38 38 24 38Q10 38 9 30Z',
+        'M9 23Q10 14 24 12Q38 14 39 23L35 33L24 40L13 33Z',
+      ];
+      const robotEyes = [
+        '<circle cx="18" cy="24" r="2"/><circle cx="30" cy="24" r="2"/>',
+        '<path d="m15 25 3-3 3 3m6 0 3-3 3 3" fill="none"/>',
+        '<circle cx="18" cy="24" r="2"/><path d="m27 24 5 1"/>',
+        '<rect x="14" y="21" width="20" height="6" rx="3"/><path d="m19 23 2 0" stroke="white"/>',
+        '<circle cx="18" cy="24" r="4" fill="none"/><circle cx="30" cy="24" r="4" fill="none"/><path d="M22 23h4"/>',
+        '<path d="m14 24 4-3 4 3-4 3zm12 0 4-3 4 3-4 3z"/>',
+      ];
+      const robotColors = [
+        ["#ffe1c4","#f79e61"], ["#d8efea","#75c5ad"], ["#dae8ff","#8cb4ec"],
+        ["#f1dff7","#ce9bda"], ["#fff1be","#e8c25a"], ["#fbdfdf","#ea9fa4"],
+      ];
+      function portrait(id) {
+        if (!Number.isInteger(id) || id < 1 || id > 30) return icon("user");
+        const head = Math.floor((id - 1) / 6), face = (id - 1) % 6;
+        const [bg, shell] = robotColors[(head + face) % 6];
+        return `<svg class="portrait" aria-hidden="true" viewBox="0 0 48 48"><circle cx="24" cy="24" r="24" fill="${bg}"/><g stroke="#283342" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M24 16V9"/><circle cx="24" cy="8" r="2" fill="${shell}"/><path d="${robotHeads[head]}" fill="${shell}"/><g fill="#283342">${robotEyes[face]}</g><path d="M21 31q3 3 6 0" fill="none"/></g></svg>`;
+      }
+      const myAvatar = document.getElementById("myAvatar");
+      myAvatar.innerHTML = portrait(Number(myAvatar.dataset.avatar));
+      const pages = {
+        overview: [
+          t("ภาพรวม", "Overview"),
+          t("ติดตามสถานะบริการและการทำงานของเซิร์ฟเวอร์", "Monitor server health and service activity."),
+        ],
+        setup: [
+          t("ตั้งค่า client", "Client setup"),
+          t(
+            "เลือกเครือข่ายเพื่อดูค่าที่ใช้เชื่อมต่อ RustDesk",
+            "Choose a network to see its RustDesk connection settings.",
+          ),
+        ],
+        mine: [
+          t("อุปกรณ์ของฉัน", "My devices"),
+          t("เพิ่มอุปกรณ์และจัดการเครื่องที่คุณเป็นเจ้าของ", "Add devices and manage the ones you own."),
+        ],
+        addressbook: [t("สมุดรายชื่อ", "Address book"), t("บันทึกและคัดลอก RustDesk ID จากสมุดส่วนตัวหรือสมุดของกลุ่ม", "Save and copy RustDesk IDs from personal and shared group books.")],
+        devices: [
+          t("จัดการอุปกรณ์ทั้งหมด", "Manage all devices"),
+          t("ตรวจคำขอ กำหนดเจ้าของ และจัดการเครื่องขององค์กร", "Review requests, assign owners and manage organization devices."),
+        ],
+        logs: [
+          t("Log", "Logs"),
+          t("ตรวจสอบข้อความและเหตุการณ์จากบริการ", "Inspect service messages and events."),
+        ],
+        users: [
+          t("บัญชีผู้ใช้", "Users"),
+          t(
+            "จัดการบัญชี บทบาท และการยืนยันตัวตนสองขั้นตอน",
+            "Manage accounts, roles and two-factor authentication.",
+          ),
+        ],
+        groups: [t("กลุ่มผู้ใช้", "User groups"), t("เลือกสมาชิกที่อ่านสมุดรายชื่อของแต่ละกลุ่มได้", "Choose who can read each group’s shared address book.")],
+        codes: [
+          t("รหัสสมัครองค์กร", "Signup codes"),
+          t("จัดการรหัสสำหรับสมัครบัญชีผู้ใช้ทั่วไป", "Manage codes for standard account registration."),
+        ],
+        audit: [
+          t("ประวัติการใช้งาน", "Audit log"),
+          t("ตรวจสอบการเข้าสู่ระบบและการดำเนินการของผู้ดูแล", "Review sign-ins and administrator actions."),
+        ],
+        docs: [t("คู่มือการใช้งาน", "Documentation"), t("เลือกหัวข้อเพื่อดูขั้นตอนและตัวอย่างการใช้งาน", "Choose a topic for instructions and examples.")],
+      };
+      const isAdmin = "admin" === "admin";
+      const userTotpRequired = "false" === "true";
+      const availablePages = {overview: pages.overview, setup: pages.setup, mine: pages.mine,
+                              devices: pages.devices, logs: pages.logs};
+      $("enable2fa").hidden = "false" !== "true";
+      $("nav").innerHTML = Object.entries(availablePages)
+        .map(
+          ([key, [label]], i) =>
+            (i === 0
+              ? '<p class="group">' + t("พื้นที่ทำงาน", "Workspace") + "</p>"
+              : isAdmin && key === "devices"
+                ? '<p class="group">' + t("การดูแลระบบ", "Administration") + "</p>"
+                : "") +
+            '<a href="#' +
+            key +
+            '">' +
+            icon(key) +
+            label +
+            "</a>",
+        )
+        .join("");
+      const skeleton =
+        '<div class="skeleton" role="status" aria-label="' + t("กำลังโหลด", "Loading") + '"></div>';
+      const spinner = '<span class="spinner" aria-hidden="true"></span>';
+      const pill = (label, type = "") => '<span class="pill ' + type + '">' + esc(label) + "</span>";
+      const empty = (symbol, title, hint = "") =>
+        '<div class="empty">' + icon(symbol) + "<strong>" + esc(title) + "</strong>" + esc(hint) + "</div>";
+      function toast(message, error = false) {
+        const el = document.createElement("div");
+        el.className = "toast " + (error ? "bad" : "ok");
+        el.textContent = message;
+        ($("modal").open ? $("modal") : $("toasts")).append(el);
+        setTimeout(() => el.remove(), 4500);
+      }
+      // Same-origin browser integration. The session cookie stays HttpOnly.
+      window.rustDeskConsole = Object.freeze({
+        async describe() {
+          const { version, username, role, operations, documentation } = await api("session");
+          return { version, username, role, operations, documentation };
+        },
+        async call(operation, args = {}) {
+          const { operations } = await api("session");
+          if (!Object.hasOwn(operations, operation)) {
+            throw Error(t("บัญชีนี้ใช้คำสั่งนี้ไม่ได้", "Operation unavailable for this account."));
+          }
+          if (!args || typeof args !== "object" || Array.isArray(args)) {
+            throw TypeError(t("พารามิเตอร์ต้องเป็นออบเจ็กต์", "Arguments must be an object."));
+          }
+          const [method, path] = operation.split(" ");
+          const endpoint = path.slice("/api/".length);
+          if (method === "POST") return api(endpoint, args);
+          const query = new URLSearchParams(args).toString();
+          return api(endpoint + (query ? "?" + query : ""));
+        },
+      });
+      let approvalReadSequence = 0;
+      const appliedApprovalReads = { users: 0, devices: 0 };
+      async function api(path, body) {
+        const approvalRead = isAdmin && body === undefined && Object.hasOwn(appliedApprovalReads, path)
+          ? ++approvalReadSequence : 0;
+        const data = await demoData(path, body);
+        if (approvalRead && approvalRead > appliedApprovalReads[path]) {
+          appliedApprovalReads[path] = approvalRead;
+          if (path === "users") saveApprovalCounts({ accounts: data.users.filter((u) => u.pending).length });
+          if (path === "devices") saveApprovalCounts({ devices: data.requests.length });
+        }
+        return data;
+      }
+      const approvalKey = "rustdesk.demo.approvals";
+      const approvalSession = String(performance.timeOrigin);
+      let approvalCounts = {};
+      let loadingApprovals = false;
+      function cachedApprovals() {
+        try {
+          const entry = JSON.parse(localStorage.getItem(approvalKey));
+          if (entry?.session === approvalSession) return entry.counts;
+        } catch {}
+        return {};
+      }
+      function renderApprovalCounts() {
+        const { accounts, devices } = approvalCounts;
+        $("accountCount").textContent = accounts ?? "…";
+        $("deviceCount").textContent = devices ?? "…";
+        if (!Number.isInteger(accounts) || !Number.isInteger(devices)) return;
+        const count = accounts + devices;
+        $("approvalCount").textContent = count;
+        $("approvalCount").hidden = !count;
+        $("approvals").classList.toggle("has-pending", count > 0);
+        $("approvals").querySelector("summary").setAttribute("aria-label", t("งานรออนุมัติ", "Pending approvals") + " (" + count + ")");
+        $("approvalError").hidden = true;
+      }
+      function saveApprovalCounts(changes) {
+        approvalCounts = { ...approvalCounts, ...cachedApprovals(), ...changes };
+        try {
+          localStorage.setItem(approvalKey, JSON.stringify({ session: approvalSession, counts: approvalCounts }));
+        } catch {}
+        renderApprovalCounts();
+      }
+      async function initializeApprovals() {
+        if (loadingApprovals) return;
+        loadingApprovals = true;
+        async function loadMissing() {
+          approvalCounts = { ...approvalCounts, ...cachedApprovals() };
+          if (!Number.isInteger(approvalCounts.accounts) || !Number.isInteger(approvalCounts.devices)) {
+            const snapshot = await api("approvals");
+            saveApprovalCounts({ ...snapshot, ...approvalCounts });
+          } else renderApprovalCounts();
+        }
+        try {
+          if (navigator.locks) await navigator.locks.request(approvalKey + approvalSession, loadMissing);
+          else await loadMissing();
+        } catch {
+          $("approvalError").hidden = false;
+        } finally {
+          loadingApprovals = false;
+        }
+      }
+      if (isAdmin) {
+        const menu = $("approvals");
+        menu.hidden = false;
+        menu.ontoggle = () => {
+          if (menu.open) {
+            $("account").open = false;
+            if (!$("approvalError").hidden) initializeApprovals();
+          }
+        };
+        menu.querySelector(".actions").onclick = (event) => {
+          const link = event.target.closest("a");
+          if (!link) return;
+          menu.open = false;
+          if (link.hash === location.hash) navigate();
+        };
+        document.addEventListener("click", (e) => { if (!menu.contains(e.target)) menu.open = false; });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && menu.open) {
+            menu.open = false;
+            menu.querySelector("summary").focus();
+          }
+        });
+        window.addEventListener("storage", (event) => {
+          if (event.key === approvalKey) {
+            approvalCounts = { ...approvalCounts, ...cachedApprovals() };
+            renderApprovalCounts();
+          }
+        });
+        initializeApprovals();
+      }
+      function dateOf(value) {
+        if (!value || String(value).startsWith("0001")) return null;
+        const s = String(value).replace(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d)$/, "$1T$2Z");
+        const d = new Date(s);
+        return isNaN(d) ? null : d;
+      }
+      function age(date) {
+        if (!date) return "—";
+        const s = Math.max(0, (Date.now() - date) / 1000);
+        const [unit, scale] =
+          s < 60
+            ? [t("วินาที", "sec"), 1]
+            : s < 3600
+              ? [t("นาที", "min"), 60]
+              : s < 86400
+                ? [t("ชั่วโมง", "hr"), 3600]
+                : [t("วัน", "d"), 86400];
+        return Math.floor(s / scale) + " " + unit;
+      }
+      function relative(value) {
+        const d = dateOf(value);
+        return d
+          ? '<time title="' + esc(d.toUTCString()) + '">' + age(d) + (t("ที่แล้ว", " ago") + "</time>")
+          : "—";
+      }
+      async function copyText(value) {
+        try {
+          await navigator.clipboard.writeText(value);
+          toast(t("คัดลอกแล้ว ✓", "Copied ✓"));
+          return true;
+        } catch {
+          toast(t("คัดลอกไม่สำเร็จ", "Copy failed"), true);
+          return false;
+        }
+      }
+      let route = "",
+        codeExpiryTimer,
+        generation = 0,
+        lastUpdate = null,
+        overviewBusy = false,
+        statusRequest = 0,
+        actionBusy = false;
+      function closeDrawer() {
+        if ($("drawer").open) $("drawer").close();
+      }
+      $("hamburger").onclick = () => {
+        $("drawer").append($("sidebar"));
+        $("drawerclose").hidden = false;
+        $("drawer").showModal();
+        $("drawerclose").focus();
+      };
+      $("drawerclose").onclick = closeDrawer;
+      $("drawer").onclose = () => {
+        $("rail").append($("sidebar"));
+        $("drawerclose").hidden = true;
+      };
+      $("drawer").onclick = (e) => {
+        if (e.target === $("drawer")) closeDrawer();
+      };
+      $("nav").onclick = closeDrawer;
+      matchMedia("(min-width:900px)").onchange = (e) => {
+        if (e.matches) closeDrawer();
+      };
+      document.addEventListener("click", (e) => {
+        if (!$("account").contains(e.target)) $("account").open = false;
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && $("account").open) {
+          $("account").open = false;
+          $("account").querySelector("summary").focus();
+        }
+      });
+      function closeAccountMenu() {
+        $("account").open = false;
+        $("account").querySelector("summary").focus();
+      }
+      function showModal(title, fields, submitLabel, task, danger = false) {
+        $("modalTitle").textContent = title;
+        $("modalbody").innerHTML =
+          '<form class="stack">' +
+          fields +
+          ('<div class="alert" role="alert" hidden></div><div class="dialogfoot"><button type="button" data-cancel>' +
+            t("ยกเลิก", "Cancel") +
+            '</button><button class="') +
+          (danger ? "danger" : "primary") +
+          '" type="submit">' +
+          submitLabel +
+          "</button></div></form>";
+        const form = $("modalbody").firstElementChild;
+        let pending = false;
+        const modal = $("modal");
+        const dismiss = $("dismiss");
+        const cancel = form.querySelector("[data-cancel]");
+        modal.oncancel = (event) => {
+          if (pending) event.preventDefault();
+        };
+        dismiss.disabled = false;
+        form.querySelector("[data-cancel]").onclick = () => $("modal").close();
+        form.onsubmit = async (e) => {
+          e.preventDefault();
+          if (pending) return;
+          pending = true;
+          cancel.disabled = dismiss.disabled = true;
+          const btn = form.querySelector("[type=submit]");
+          btn.disabled = true;
+          btn.innerHTML = spinner + submitLabel;
+          try {
+            await task(Object.fromEntries(new FormData(form)));
+            if (form.isConnected) $("modal").close();
+          } catch (err) {
+            const box = form.querySelector(".alert");
+            box.hidden = false;
+            box.textContent = err.message;
+          } finally {
+            pending = false;
+            if (form.isConnected) cancel.disabled = dismiss.disabled = false;
+            btn.disabled = false;
+            btn.textContent = submitLabel;
+          }
+        };
+        $("modal").showModal();
+        (form.querySelector("input") || form.querySelector("[data-cancel]")).focus();
+        return form;
+      }
+      $("dismiss").onclick = () => $("modal").close();
+      $("editAvatar").onclick = () => {
+        closeAccountMenu();
+        const title = t("รูปโปรไฟล์", "Profile picture");
+        const choices = Array.from({length: 30}, (_, index) => {
+          const id = index + 1, label = t("หุ่นยนต์หมายเลข ", "Robot ") + id;
+          return `<label title="${label}"><input class="sr" type="radio" name="avatar" value="${id}" aria-label="${label}" required ${id === Number(myAvatar.dataset.avatar) ? "checked" : ""}>${portrait(id)}</label>`;
+        }).join("");
+        const form = showModal(title, `<div class="avatar-grid" role="radiogroup" aria-label="${title}">${choices}</div>`,
+          t("บันทึก", "Save"), async ({avatar}) => {
+            await api("profile/avatar", {avatar: Number(avatar)});
+            myAvatar.dataset.avatar = avatar;
+            myAvatar.innerHTML = portrait(Number(avatar));
+            const ownRow = document.querySelector("[data-own-avatar]");
+            if (ownRow) ownRow.innerHTML = portrait(Number(avatar));
+            toast(t("บันทึกรูปโปรไฟล์แล้ว", "Profile picture saved"));
+          });
+        const save = form.querySelector("[type=submit]");
+        save.disabled = true;
+        form.onchange = () => {
+          save.disabled = form.elements.avatar.value === myAvatar.dataset.avatar;
+        };
+        form.querySelector(":checked")?.focus();
+      };
+      $("modal").onclose = () => {
+        if (!$("modal").open) {
+          document.querySelectorAll("#modal > .toast").forEach((el) => $("toasts").append(el));
+          $("modalbody").replaceChildren();
+        }
+      };
+      function passwordField(name, label, auto, min = "") {
+        return (
+          '<label class="field">' +
+          label +
+          '<span class="password"><input required type="password" name="' +
+          name +
+          '" autocomplete="' +
+          auto +
+          '" ' +
+          (min ? 'minlength="' + min + '"' : "") +
+          ('><button type="button" data-show aria-label="' +
+            t("แสดงรหัสผ่าน", "Show password") +
+            '">' +
+            t("แสดง", "Show") +
+            "</button></span></label>")
+        );
+      }
+      $("modalbody").onclick = (e) => {
+        const b = e.target.closest("[data-show]");
+        if (b) {
+          const i = b.previousElementSibling;
+          i.type = i.type === "password" ? "text" : "password";
+          b.textContent = i.type === "text" ? t("ซ่อน", "Hide") : t("แสดง", "Show");
+          b.setAttribute(
+            "aria-label",
+            i.type === "text" ? t("ซ่อนรหัสผ่าน", "Hide password") : t("แสดงรหัสผ่าน", "Show password"),
+          );
+        }
+      };
+      $("serverSettings").hidden = !isAdmin;
+      $("serverSettings").onclick = () => {
+        closeAccountMenu();
+        const label = t("ชื่อเซิร์ฟเวอร์ที่แสดงในคอนโซล", "Server display name");
+        const current = document.querySelector("[data-server-name]").textContent;
+        const fields = `<label class="field">${label}<input name="name" maxlength="80" required value="${esc(current)}"></label>
+          <button type="button" id="loginPolicy">${t("การเข้าสู่ระบบ", "Sign-in settings")}</button><button type="button" id="devicePolicy">${t("การเพิ่มอุปกรณ์", "Device enrollment")}</button><button type="button" id="registrationSettings">${t("ตั้งค่าการสมัครบัญชี", "Registration settings")}</button><button type="button" id="exportSettings">${t("สำรองการตั้งค่า…", "Back up settings…")}</button>`;
+        const form = showModal(
+          t("ตั้งค่าเซิร์ฟเวอร์", "Server settings"),
+          fields,
+          t("บันทึกชื่อ", "Save name"),
+          async ({ name }) => {
+            await api("server-name", { name });
+            document.querySelectorAll("[data-server-name]").forEach((el) => (el.textContent = name.trim()));
+            toast(t("บันทึกชื่อเซิร์ฟเวอร์แล้ว", "Server name saved"));
+          },
+        );
+        form.querySelector("#loginPolicy").onclick = () => {
+          $("modal").addEventListener("close", openLoginPolicy, { once: true });
+          $("modal").close();
+        };
+        form.querySelector("#devicePolicy").onclick = () => {
+          $("modal").addEventListener("close", openDevicePolicy, { once: true });
+          $("modal").close();
+        };
+        form.querySelector("#registrationSettings").onclick = () => {
+          $("modal").addEventListener("close", registrationSettings, { once: true });
+          $("modal").close();
+        };
+        form.querySelector("#exportSettings").onclick = () => {
+          $("modal").addEventListener("close", openBackupDialog, { once: true });
+          $("modal").close();
+        };
+      };
+      function openBackupDialog() {
+        const fields =
+          `<p class="hint">${t("ไฟล์เข้ารหัสเก็บบัญชี รูปโปรไฟล์ 2FA อีเมลกู้คืน นโยบายคอนโซล กลุ่ม สมุดรายชื่อ และข้อมูลการมอบหมายอุปกรณ์ เก็บรหัสผ่านไฟล์แยกไว้", "The encrypted file includes accounts, avatars, 2FA, recovery emails, console policies, groups, address books and device assignments. Store the file passphrase separately.")}</p>` +
+          `<p class="hint">${t("สำรองข้อมูลและกุญแจ RustDesk การตั้งค่า SMTP และ Log แยกต่างหาก หลังการกู้คืนให้ออกรหัสสมัครองค์กรใหม่", "Back up RustDesk data and keys, SMTP configuration and logs separately. Issue new signup codes after restore.")}</p>` +
+          passwordField("current", t("รหัสผ่านผู้ดูแล", "Administrator password"), "current-password") +
+          `<label class="field">${t("รหัส 2FA ใหม่จากแอป", "Fresh authenticator code")}<input name="otp" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" required></label>` +
+          passwordField(
+            "passphrase",
+            t("รหัสผ่านไฟล์สำรอง (อย่างน้อย 12 ตัว)", "Backup passphrase (at least 12 characters)"),
+            "new-password",
+            12,
+          ) +
+          passwordField(
+            "confirm",
+            t("ยืนยันรหัสผ่านไฟล์สำรอง", "Confirm backup passphrase"),
+            "new-password",
+            12,
+          );
+        showModal(
+          t("สำรองการตั้งค่า", "Back up settings"),
+          fields,
+          t("ดาวน์โหลดไฟล์สำรอง", "Download backup"),
+          async ({ current, otp, passphrase, confirm }) => {
+            if (!window.crypto?.subtle)
+              throw Error(t("ต้องใช้ HTTPS หรือ localhost", "Use HTTPS or localhost."));
+            if (passphrase !== confirm)
+              throw Error(t("รหัสผ่านไฟล์ทั้งสองช่องไม่ตรงกัน", "Backup passphrases do not match."));
+            const snapshot = await api("backup", { current, otp });
+            try {
+              await BackupFile.download(snapshot, passphrase);
+            } catch {
+              throw Error(
+                t(
+                  "สร้างไฟล์ไม่ได้ โปรดตรวจพื้นที่ว่างและขนาดข้อมูล (สูงสุด 8 MiB)",
+                  "Could not create backup. Check storage and the 8 MiB data limit.",
+                ),
+              );
+            }
+            toast(t("สร้างไฟล์สำรองแล้ว", "Backup created"));
+          },
+        );
+      }
+      $("recoveryEmail").onclick = async () => {
+        closeAccountMenu();
+        try {
+          const info = await api("recovery-email");
+          if (!info.available) {
+            toast(
+              t(
+                "ระบบส่งอีเมลยังไม่พร้อม กรุณาติดต่อผู้ดูแล",
+                "Email delivery is unavailable. Contact your administrator.",
+              ),
+              true,
+            );
+            return;
+          }
+          const status = info.email
+            ? t("อีเมลที่ยืนยันแล้ว", "Verified email") + " · " + esc(info.email)
+            : t("ยังไม่มีอีเมลที่ยืนยัน", "No verified email yet");
+          const fields =
+            `<p>${status}</p><label class="field">${t("อีเมลสำหรับกู้คืน", "Recovery email")}<input type="email" name="email" autocomplete="email" maxlength="254" required></label>` +
+            passwordField("current", t("รหัสผ่านปัจจุบัน", "Current password"), "current-password") +
+            (info.totp
+              ? `<label class="field">${t("รหัส 2FA ใหม่จากแอป", "Fresh authenticator code")}<input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required></label>`
+              : "") +
+            `<p class="hint">${t("ผู้ที่เข้าถึงกล่องจดหมายนี้จะตั้งรหัสผ่านใหม่และรีเซ็ต 2FA ได้", "Access to this mailbox allows password and 2FA recovery.")}</p>`;
+          showModal(
+            t("อีเมลกู้คืนบัญชี", "Recovery email"),
+            fields,
+            t("ส่งลิงก์ยืนยัน", "Send verification link"),
+            async (body) => {
+              await api("recovery-email", body);
+              toast(
+                t(
+                  "ส่งลิงก์แล้ว กรุณาเปิดอีเมลเพื่อยืนยันภายใน 15 นาที",
+                  "Verification email sent. Open the link within 15 minutes.",
+                ),
+              );
+            },
+          );
+        } catch (err) {
+          toast(err.message, true);
+        }
+      };
+      $("changepw").onclick = () => {
+        closeAccountMenu();
+        showModal(
+          t("เปลี่ยนรหัสผ่าน", "Change password"),
+          passwordField("current", t("รหัสผ่านปัจจุบัน", "Current password"), "current-password") +
+            passwordField(
+              "new",
+              t("รหัสผ่านใหม่ (อย่างน้อย 10 ตัว)", "New password (at least 10 characters)"),
+              "new-password",
+              10,
+            ),
+          t("บันทึกรหัสผ่าน", "Save password"),
+          async (body) => {
+            await api("password", body);
+            location.replace("/login");
+          },
+        );
+      };
+
+      function metric(id, label, symbol, hint) {
+        return `<article class="tile"><div class="tilehead">${label}${icon(symbol)}</div><strong class="value" id="${id}">—</strong><small>${hint}</small></article>`;
+      }
+      function overview() {
+        $("pageaction").innerHTML =
+          `<button id="refresh">${icon("refresh")}${t("รีเฟรช", "Refresh")}</button>`;
+        $("view").innerHTML =
+          `<div class="metrics">${metric("running", t("บริการที่ทำงาน", "Running services"), "server", t("จากบริการทั้งหมด", "Out of total services"))}${metric("registered", t("อุปกรณ์ที่ลงทะเบียน", "Registered devices"), "devices", t("เครื่องในระบบ", "Devices on this server"))}${metric("uptime", t("ระยะเวลาทำงาน", "Uptime"), "clock", t("บริการ hbbs", "hbbs service"))}${metric("started", t("เริ่มทำงานล่าสุด", "Last started"), "audit", t("จากทุกบริการ", "Across all services"))}</div>
+ <div class="row spread wrap sectionhead"><h2>${t("สถานะบริการ", "Service status")}</h2><small id="updated" aria-live="off"></small></div><div id="statusnote"></div><div class="services" id="services">${skeleton}${skeleton}</div>
+ <h2 class="sectionhead">${t("ทางลัด", "Shortcuts")}</h2><div class="shortcuts">${[
+   [
+     "setup",
+     t("ตั้งค่า client", "Client setup"),
+     t("ดู ID server และ Key สำหรับเชื่อมต่อ", "Find the ID server and connection key"),
+   ],
+   [
+     "logs",
+     t("เปิดดู Log", "View logs"),
+     t("ตรวจสอบเหตุการณ์ของแต่ละบริการ", "Inspect events for each service"),
+   ],
+ ]
+   .map(
+     ([key, label, sub]) =>
+       `<a class="panel shortcut" href="#${key}"><span class="symbol">${icon(key)}</span><span><b>${label}</b><small>${sub}</small></span>${icon("arrow")}</a>`,
+   )
+   .join("")}</div>`;
+        lastUpdate = null;
+        overviewBusy = false;
+        $("refresh").onclick = loadOverview;
+        $("services").onclick = serviceClick;
+        loadOverview();
+      }
+      function serviceCard(c) {
+        const unavailable = !c.exists,
+          failed = c.error || c.unknown;
+        const status = unavailable
+          ? pill(failed ? t("ไม่ทราบสถานะ", "Unknown") : t("ไม่พบบริการ", "Missing"))
+          : c.state === "restarting"
+            ? pill(t("กำลังเริ่มใหม่", "Restarting"), "warn")
+            : c.running
+              ? pill(t("ทำงานอยู่", "Running"), "ok")
+              : pill(t("หยุดทำงาน", "Stopped"), "bad");
+        const buttons = ["start", "restart", "stop"]
+          .map(
+            (a) =>
+              `<button data-action="${a}" data-name="${esc(c.name)}" ${unavailable || actionBusy || (a === "start" && c.running) || (a === "stop" && !c.running) ? "disabled" : ""}>${a[0].toUpperCase() + a.slice(1)}</button>`,
+          )
+          .join("");
+        return `<article class="panel pad"><div class="servicehead"><div class="row"><span class="symbol">${icon("server")}</span><div><h3 class="mono">${esc(c.name)}</h3><small>${c.name === "hbbs" ? t("เซิร์ฟเวอร์ ID", "ID server") : c.name === "hbbr" ? t("เซิร์ฟเวอร์ Relay", "Relay server") : t("บริการ RustDesk", "RustDesk service")}</small></div></div>${status}</div>
+ <dl class="meta"><dt>${t("ระยะเวลาทำงาน", "Uptime")}</dt><dd>${c.running ? age(dateOf(c.started_at)) : "—"}</dd><dt>${t("อิมเมจ", "Image")}</dt><dd class="mono">${esc(c.image || "—")}</dd><dt>${t("เริ่มใหม่", "Restarts")}</dt><dd>${c.restart_count == null ? "—" : esc(c.restart_count) + t(" ครั้ง", "")}</dd>${!unavailable && !c.running ? `<dt>${t("หยุดล่าสุด", "Last stopped")}</dt><dd>${relative(c.finished_at)}</dd><dt>${t("รหัสออก", "Exit code")}</dt><dd>${esc(c.exit_code ?? "—")}</dd>` : ""}</dl>
+ ${c.error ? `<p class="alert">${esc(c.error)}</p>` : ""}<div class="foot row wrap">${buttons}</div></article>`;
+      }
+      async function loadOverview() {
+        if (overviewBusy || actionBusy) return;
+        overviewBusy = true;
+        const version = generation,
+          request = ++statusRequest;
+        const current = () => version === generation && request === statusRequest;
+        const btn = $("refresh");
+        btn.disabled = true;
+        const devices = api("devices")
+          .then((d) => {
+            if (current()) $("registered").textContent = d.devices.length;
+          })
+          .catch((e) => {
+            if (current()) {
+              $("registered").textContent = "—";
+              toast(e.message, true);
+            }
+          });
+        try {
+          const { containers } = await api("status");
+          if (!current()) return;
+          const hbbs = containers.find((c) => c.name === "hbbs");
+          const dates = containers.map((c) => dateOf(c.started_at)).filter(Boolean);
+          $("running").textContent = containers.some((c) => c.error)
+            ? "—"
+            : `${containers.filter((c) => c.running).length}/${containers.length}`;
+          $("uptime").textContent = hbbs?.running ? age(dateOf(hbbs.started_at)) : "—";
+          const last = dates.length ? new Date(Math.max(...dates)) : null;
+          $("started").textContent = last ? age(last) + t("ที่แล้ว", " ago") : "—";
+          $("started").title = last?.toUTCString() || "";
+          $("statusnote").replaceChildren();
+          $("services").innerHTML = containers.map(serviceCard).join("");
+          lastUpdate = new Date();
+          updateTime();
+        } catch (err) {
+          if (!current()) return;
+          lastUpdate = null;
+          $("updated").textContent = "";
+          for (const id of ["running", "uptime", "started"]) $(id).textContent = "—";
+          $("statusnote").innerHTML =
+            `<details class="alert" style="margin-bottom:12px"><summary>${t("อ่านสถานะจาก Docker ไม่สำเร็จ", "Unable to read Docker status")}</summary>${esc(err.message)}</details>`;
+          $("services").innerHTML = ["hbbs", "hbbr"]
+            .map((name) => serviceCard({ name, unknown: true }))
+            .join("");
+        } finally {
+          await devices;
+          if (current()) {
+            overviewBusy = false;
+            btn.disabled = false;
+          }
+        }
+      }
+      function updateTime() {
+        if (route === "overview" && lastUpdate)
+          $("updated").textContent =
+            t("อัปเดตล่าสุด", "Updated") +
+            " " +
+            Math.floor((Date.now() - lastUpdate) / 1000) +
+            (" " + t("วินาทีที่แล้ว", "sec ago"));
+      }
+      function serviceClick(e) {
+        const btn = e.target.closest("[data-action]");
+        if (!btn || actionBusy) return;
+        const { name, action } = btn.dataset;
+        async function run() {
+          actionBusy = true;
+          ++statusRequest;
+          overviewBusy = false;
+          document.querySelectorAll("#services button").forEach((b) => (b.disabled = true));
+          btn.innerHTML = spinner + esc(action);
+          try {
+            await api("action", { name, action });
+            toast(t("ดำเนินการกับ", "Updated") + " " + name + t(" แล้ว", ""));
+          } finally {
+            actionBusy = false;
+            if (route === "overview") await loadOverview();
+          }
+        }
+        if (action === "stop")
+          showModal(
+            t("หยุดบริการ", "Stop service") + " " + name,
+            `<p>${t("การเชื่อมต่อที่ใช้", "Connections using")} ${esc(name)} ${t("จะหยุดลงจนกว่าจะเริ่มบริการอีกครั้ง", "will be interrupted until the service starts again.")}</p>`,
+            t("หยุดบริการ", "Stop service"),
+            run,
+            true,
+          );
+        else run().catch((err) => toast(err.message, true));
+      }
+      function clientEndpoint(value) {
+        const raw = value?.trim();
+        if (!raw || !/^[a-z0-9.[\]:-]+$/i.test(raw)) return null;
+        const address = raw.includes(":") && !raw.startsWith("[") && raw.split(":").length > 2 ? "[" + raw + "]" : raw;
+        try {
+          const url = new URL("tcp://" + address);
+          if (!url.hostname || url.port === "0") return null;
+          return {host: url.hostname.toLowerCase(), port: Number(url.port || 21116)};
+        } catch { return null; }
+      }
+
+      function clientCheckCommand(endpoint, side) {
+        // endpoint.host is validated before it is inserted in this PowerShell command.
+        const host = endpoint.host.replace(/^\[|\]$/g, "");
+        return `$target = '${host}'
+$point = '${side}'
+function Write-Result($check, $result) {
+  "$(Get-Date -Format o) $point $target $check $result"
+}
+$addresses = @()
+try {
+  $addresses = [Net.Dns]::GetHostAddresses($target)
+  foreach ($address in $addresses) { Write-Result DNS $address.IPAddressToString }
+} catch { Write-Result DNS dns-failure }
+if ($addresses) {
+  foreach ($port in @(21115, ${endpoint.port}, 21117) | Select-Object -Unique) {
+    foreach ($address in $addresses) {
+      $tcp = [Net.Sockets.TcpClient]::new($address.AddressFamily)
+      try {
+        $operation = $tcp.BeginConnect($address, $port, $null, $null)
+        if ($operation.AsyncWaitHandle.WaitOne(3000)) {
+          $tcp.EndConnect($operation)
+          Write-Result "TCP/$port" "reachable $($address.IPAddressToString)"
+        } else { Write-Result "TCP/$port" "timeout $($address.IPAddressToString)" }
+      } catch {
+        $cause = $_.Exception.GetBaseException()
+        $result = switch ($cause.SocketErrorCode) {
+          'ConnectionRefused' { 'refused' }
+          'TimedOut' { 'timeout' }
+          default { 'error' }
+        }
+        Write-Result "TCP/$port" "$result $($address.IPAddressToString)"
+      } finally { $tcp.Dispose() }
+    }
+  }
+}`;
+      }
+
+      function renderClientDiagnosis(network, endpoint, config, draft) {
+        const panel = $("clientDiagnosis");
+        const unknown = t("ยังไม่มีหลักฐาน", "No evidence yet");
+        panel.innerHTML = `<details><summary><strong>${t("ตรวจ DNS, พอร์ต และ Relay", "Diagnose DNS, ports and relay")}</strong></summary><div class="stack sectionhead">
+          <p>${t("ทดสอบจากทั้งสองเครื่อง เบราว์เซอร์ตรวจ raw TCP ไม่ได้ ให้รันคำสั่งใน PowerShell บนเครื่องที่เลือกแล้ววางผลด้านล่าง การเข้าเว็บ HTTPS ได้หรือบริการฝั่งเซิร์ฟเวอร์ running ยังไม่ยืนยันเส้นทางจาก client", "Run the PowerShell check on each device and paste its output below. The browser cannot test raw TCP. HTTPS console access and running server processes do not verify a client’s route.")}</p>
+          <label class="field">${t("จุดที่รันคำสั่ง", "Run the command on")}<select data-side><option value="controller">${t("เครื่องควบคุม", "Controlling device")}</option><option value="remote">${t("เครื่องปลายทาง", "Remote device")}</option></select></label>
+          <textarea rows="4" data-command readonly aria-label="PowerShell"></textarea>
+          <button type="button" data-command-copy>${t("คัดลอกคำสั่ง PowerShell", "Copy PowerShell command")}</button>
+          <label class="field">${t("วางผลตรวจจาก PowerShell ของทั้งสองเครื่อง", "Paste PowerShell results from both devices")}<textarea data-results rows="3" maxlength="16000"></textarea></label>
+          <p class="hint">${t("DNS failure = แปลงชื่อไม่ได้ · refused = ถูกปฏิเสธ · timeout = ไม่มีคำตอบภายในเวลา ทดสอบ TCP 21115–21117 ส่วน UDP 21116 ต้องตรวจแยก ผลนี้ยังระบุสาเหตุที่เราเตอร์ ไฟร์วอลล์ หรือ ISP ไม่ได้", "DNS failure means name resolution failed, refused means a connection was rejected, and timeout means no reply before the deadline. Test TCP 21115–21117 and verify UDP 21116 separately. These results alone do not identify a router, firewall or ISP cause.")}</p>
+          <label class="field">${t("Relay server ที่อ่านจาก Settings ของเครื่องที่เก็บ Log", "Relay server shown in Settings on the device supplying the log")}<input data-localrelay maxlength="260" placeholder="host:21117"></label>
+          <label class="field">${t("เวอร์ชัน RustDesk ของเครื่องที่เก็บ Log", "RustDesk version on the device supplying the log")}<input data-release maxlength="24" placeholder="1.x.x"></label>
+          <label class="field">${t("Log ของ client เฉพาะช่วงที่เชื่อมต่อ (ประมวลผลในแท็บนี้)", "Client log from the connection attempt (processed in this tab)")}<textarea data-log rows="3" maxlength="32000"></textarea></label>
+          <label class="field">${t("RustDesk ID ที่ต้องการตรวจในบัญชีของฉัน", "RustDesk ID to check in my account")}<input data-device maxlength="100"></label>
+          <div class="row wrap"><button data-check-device type="button">${t("ตรวจบัญชีของฉัน", "Check my account")}</button><span data-ownership role="status"></span></div>
+          <label class="field">${t("ผลที่ผู้ใช้เห็นบนเครื่อง", "Observed client result")}<select data-observed>
+            <option value="">${t("ยังไม่ได้ตรวจ", "Not checked")}</option><option value="ready">${t("client แสดง Ready", "Client shows Ready")}</option>
+            <option value="failed">${t("ลองรีโมตแล้วเชื่อมต่อไม่สำเร็จ", "Remote session attempt failed")}</option>
+            <option value="connected">${t("ปลายทางอนุญาตและเห็นหน้าจอแล้ว", "Authorized remote screen is visible")}</option></select></label>
+          <p>${t("ตรวจ Relay ที่ client ทั้งสองฝั่งและที่ hbbs ประกาศ เทียบเวลากับ Log ของ hbbr การพบคำขอที่ hbbr ฝั่งเดียวไม่ยืนยันว่ารีโมตสำเร็จ", "Compare the relay on both clients with the address advertised by hbbs and the corresponding hbbr log times. A single hbbr request does not establish a completed session.")} ${isAdmin ? '<a href="#logs">'+t("เปิด Log เซิร์ฟเวอร์","Open server logs")+'</a>' : t("ขอให้ผู้ดูแลตรวจ Log เซิร์ฟเวอร์","Ask an administrator to check the server logs.")}</p>
+          <label class="field">${t("ตรวจข้อมูลก่อนส่งให้ผู้ดูแลหรือ AI", "Review before sharing with an administrator or AI")}<textarea data-preview rows="10" readonly></textarea></label>
+          <button type="button" data-report-copy>${t("คัดลอกข้อมูลที่แสดง", "Copy displayed report")}</button></div></details>`;
+        const find = key => panel.querySelector("[data-" + key + "]");
+        const details = panel.firstElementChild;
+        const fields = ["side", "results", "release", "localrelay", "log", "observed", "device"];
+        for (const key of fields) {
+          if (draft[key]) find(key).value = draft[key];
+        }
+        details.open = !!draft.open;
+        find("ownership").textContent = draft.ownership || unknown;
+        find("check-device").onclick = async () => {
+          const id = find("device").value.trim();
+          if (!id) { find("device").focus(); return; }
+          let result;
+          try {
+            const {devices, requests} = await api("devices?scope=mine");
+            result = devices.some(d => String(d.id) === id) ? t("เพิ่มเข้าบัญชีแล้ว", "Added to my account")
+              : requests.some(r => String(r.id) === id) ? t("รออนุมัติ", "Pending approval")
+              : t("ไม่พบในบัญชีหรือคำขอของฉัน", "Absent from my devices and requests");
+          } catch { result = t("อ่านรายการอุปกรณ์ไม่ได้", "Could not read device list"); }
+          if (details.isConnected && find("device").value.trim() === id) {
+            draft.ownership = result;
+            find("ownership").textContent = result;
+            preview();
+          }
+        };
+        let services = isAdmin ? unknown : t("เฉพาะผู้ดูแล", "Administrator access required");
+        const allowedHosts = [config.public_host, config.tailscale_host, config.lan_host].map(v => clientEndpoint(v)?.host);
+        function preview() {
+          const observations = [];
+          for (const line of find("results").value.split(/\r?\n/)) {
+            const m = /^(\d{4}-\d\d-\d\dT[\d:.]+(?:Z|[+-]\d\d:\d\d)) (controller|remote) (\S+) (DNS|TCP\/\d{1,5}) (\S+)(?: ([\da-fA-F:.]+))?$/.exec(line.trim());
+            if (!m || !endpoint || m[3] !== endpoint.host.replace(/^\[|\]$/g, "")) continue;
+            const valid = m[4] === "DNS" ? /^(?:dns-failure|[\da-f:.]+)$/i.test(m[5]) : /^(reachable|refused|timeout|error)$/.test(m[5]);
+            if (valid) observations.push(m.slice(1).filter(Boolean).join(" "));
+          }
+          const raw = find("log").value;
+          const relays = new Set();
+          let otherRelay = false;
+          for (const m of raw.matchAll(/\brelay_server\s*:\s*(\[[\da-f:]+\]|[a-z\d.-]+):(\d{1,5})\b/gi)) {
+            const host = m[1].toLowerCase();
+            if (allowedHosts.includes(host) || /^(?:\d{1,3}\.){3}\d{1,3}$|^\[[\da-f:]+\]$/i.test(host)) relays.add(host + ":" + m[2]);
+            else otherRelay = true;
+          }
+          const expected = endpoint && endpoint.host + ":21117";
+          const entered = find("localrelay").value.trim();
+          const local = clientEndpoint(entered);
+          const localPort = /(?:\]|^[^:]+):(\d+)$/.exec(entered)?.[1] || "21117";
+          const localRelay = local && local.host + ":" + localPort;
+          const mismatch = [...relays].some(v => v.toLowerCase() !== (localRelay || expected));
+          const lan = clientEndpoint(config.lan_host);
+          const usesLan = network?.[0] !== "lan" && lan && [...relays].some(v => clientEndpoint(v)?.host === lan.host);
+          const release = find("release").value.trim();
+          const lines = [t("ข้อมูลที่ตรวจได้", "Recorded facts"), new Date().toISOString(),
+            "RustDesk: " + (/^\d+(\.\d+){1,3}(-[a-z]+\d*)?$/i.test(release) ? release : unknown),
+            (network?.[1] || unknown) + " · ID: " + (endpoint ? endpoint.host + ":" + endpoint.port : unknown) + " · Relay: " + (expected || unknown),
+            "hbbs / hbbr: " + services, ...observations,
+            t("ในบัญชีของฉัน", "My account") + " · " + (draft.ownership || unknown),
+            t("ผู้ใช้รายงาน", "User observation") + " · " + find("observed").selectedOptions[0].textContent,
+            "Relay (client settings): " + (localRelay ? (allowedHosts.includes(local.host) || /^[\d.]+$|^\[[\da-f:]+\]$/i.test(local.host) ? localRelay : t("โฮสต์อื่น (ซ่อนชื่อ)", "Other host (withheld)")) : unknown),
+            "relay_server (client log): " + ([...relays].join(", ") || unknown)];
+          if (/failed to connect (?:via|to) relay server/i.test(raw)) lines.push(t("Client Log ระบุว่าเชื่อม Relay ไม่สำเร็จ", "Client log records a failed relay connection"));
+          if (otherRelay) lines.push(t("Log มีโฮสต์ Relay อื่น (ซ่อนชื่อในรายงาน)", "Another relay hostname appears in the log (name withheld)"));
+          if (mismatch) lines.push(localRelay ? t("Relay ใน Log ต่างจากค่าใน Settings ที่กรอก", "The logged relay differs from the supplied client setting") : t("พบ Relay ใน Log ต่างจากที่แสดงในแท็บนี้", "The logged relay differs from this tab’s suggested relay"));
+          if (usesLan) lines.push(t("ที่อยู่ Relay ใน Log ตรงกับโฮสต์ LAN ของเซิร์ฟเวอร์ ตรวจว่าทั้งสองเครื่องเข้าถึงที่อยู่นี้ได้", "The log names the server’s LAN host as relay. Check whether both devices can reach that address."));
+          lines.push("", t("สิ่งที่ยังไม่ทราบ", "Unknowns"), t("ผล UDP และแหล่งที่มาของ Relay", "UDP reachability and source of the relay address"));
+          if (!["failed", "connected"].includes(find("observed").value)) lines.push(t("ผลการเปิดเซสชันจริง", "Remote-session outcome"));
+          if (!observations.length) lines.push(t("ยังไม่มีผล DNS/TCP ของโฮสต์ที่เลือก", "No DNS/TCP results for the selected host"));
+          lines.push("", t("ตรวจต่อ", "Next checks"), mismatch ? t("เทียบ Relay ในเครื่องควบคุม เครื่องปลายทาง และที่ hbbs ประกาศในช่วงเวลาเดียวกัน", "Compare both clients and the relay advertised by hbbs at the time of the attempt.") : t("ตรวจผลจากทั้งสองเครื่อง แล้วทดสอบเปิดเซสชันโดยให้ปลายทางอนุญาต", "Compare both devices’ results, then test an authorized remote session."));
+          find("preview").value = lines.join("\n");
+        }
+        function command() {
+          find("command").value = endpoint ? clientCheckCommand(endpoint, find("side").value) : "";
+          find("command-copy").disabled = !endpoint;
+        }
+        details.oninput = event => {
+          if (event.target === find("device")) {
+            delete draft.ownership;
+            find("ownership").textContent = unknown;
+          }
+          for (const key of fields) draft[key] = find(key).value;
+          command(); preview();
+        };
+        find("command-copy").onclick = () => copyText(find("command").value);
+        find("report-copy").onclick = () => copyText(find("preview").value);
+        details.ontoggle = async () => {
+          draft.open = details.open;
+          if (!details.open || !isAdmin) return;
+          try {
+            const {containers} = await api("status");
+            services = containers.filter(c => ["hbbs","hbbr"].includes(c.name)).map(c =>
+              c.name + " " + (c.error ? unknown : c.running ? "running" : c.state || unknown)).join(", ") + " · " + new Date().toISOString();
+          } catch { services = unknown; }
+          if (details.isConnected) preview();
+        };
+        command();
+        preview();
+      }
+      async function setup(version) {
+        const config = await api("config");
+        if (version !== generation) return;
+        const tabs = [
+          ["lan", t("ในออฟฟิศ (LAN)", "Office (LAN)"), config.lan_host],
+          ["internet", t("อินเทอร์เน็ต", "Internet"), config.public_host],
+          ["tailscale", "Tailscale", config.tailscale_host],
+        ].filter(([, , host]) => host?.trim());
+        const networkKey = "rustdesk.demo.network." + document.querySelector(".username").textContent;
+        let preferred = null;
+        try {
+          preferred = localStorage.getItem(networkKey);
+        } catch {}
+        $("view").innerHTML =
+          `<div class="split"><section class="panel pad"><h2>${t("ค่าการเชื่อมต่อ", "Connection settings")}</h2><div class="tabs">${tabs.map(([, label], i) => `<button data-tab="${i}">${label}</button>`).join("")}</div><div id="connection"></div></section>
+ <section class="panel pad stack"><h2>${t("ตั้งค่าทั้งสองเครื่อง", "Set up both devices")}</h2>
+ <a href="${lang === 'en' ? 'en.html' : './'}#connect">${t("คู่มือติดตั้งและใช้ Tailscale กับ RustDesk", "Guide to installing and using Tailscale with RustDesk")}</a>
+ <p><b>${t("เครื่องควบคุม", "Controlling device")}</b> · ${t("เลือกเครือข่ายที่เครื่องนี้เข้าถึงได้ เปิด Settings → Network → Unlock ใน RustDesk นำเข้า Server Config แล้วกด Apply", "Choose a network this device can reach. In RustDesk, open Settings → Network → Unlock, import the server config and apply it.")}</p>
+ <p><b>${t("เครื่องปลายทาง", "Remote device")}</b> · ${t("ตั้งค่าให้ใช้เซิร์ฟเวอร์องค์กรเดียวกัน เลือกที่อยู่ที่เข้าถึงได้จากเครื่องปลายทาง หากใช้ชื่อ .ts.net ให้ตรวจการเชื่อมต่อและสิทธิ์ Tailscale บนเครื่องนั้นด้วย", "Configure the same organization server using an address reachable from the remote device. For a .ts.net name, verify its Tailscale route and access permissions on that device.")}</p>
+ <p class="hint">${t("หากเว้น Relay ว่าง RustDesk อาจเลือกที่อยู่อัตโนมัติ เมื่อมีหลายเครือข่าย ให้เทียบ Relay ที่ตั้งไว้กับที่ปรากฏใน Log ของการเชื่อมต่อครั้งนั้น", "With an empty relay field RustDesk may select an address automatically. Across networks, compare the configured relay with the address in the log for that attempt.")}</p>
+ <p>${t("เพิ่มเข้าบัญชีแล้วหรือรออนุมัติเป็นสถานะในคอนโซล ส่วน Ready ให้ตรวจที่ client จากนั้นตรวจ Relay แยกที่แต่ละเครื่อง และยืนยันผลสุดท้ายเมื่อปลายทางอนุญาตและเห็นหน้าจอจริง", "Added and pending describe console ownership. Check Ready on the client, test relay reachability from each device, then confirm the remote session by obtaining authorization and seeing the remote screen.")}</p>
+ <p class="hint">${t("Server OSS ไม่รายงานสถานะออนไลน์ของอุปกรณ์จากรายการเครื่องหรือ IP ล่าสุด", "The OSS device inventory and last IP do not establish online status.")}</p></section></div><section id="clientDiagnosis" class="panel pad sectionhead"></section>`;
+        let selectedNetwork, endpoint, relay;
+        const drafts = new Map();
+        function configString() {
+          // RustDesk ServerConfig.encode: reversed URL-safe Base64 of the four JSON fields.
+          const json = JSON.stringify({ host: selectedNetwork[2].trim(), relay, api: "", key: config.key.trim() });
+          const ascii = json.replace(/[^\x00-\x7f]/g, c => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+          return btoa(ascii).replaceAll("+", "-").replaceAll("/", "_").split("").reverse().join("");
+        }
+        function select(index) {
+          selectedNetwork = tabs[index];
+          endpoint = clientEndpoint(selectedNetwork?.[2]);
+          relay = endpoint ? endpoint.host + ":21117" : "";
+          if (!drafts.has(index)) drafts.set(index, {});
+          renderClientDiagnosis(selectedNetwork, endpoint, config, drafts.get(index));
+          document
+            .querySelectorAll("[data-tab]")
+            .forEach((b, i) => b.setAttribute("aria-pressed", i === index));
+          $("connection").innerHTML = [
+            [
+              "ID server",
+              tabs[index]?.[2],
+              t("ยังไม่ได้กำหนดที่อยู่เซิร์ฟเวอร์", "No server address configured"),
+            ],
+            ["Relay server", relay, t("ตรวจที่อยู่เซิร์ฟเวอร์", "Check the configured host")],
+            ["API server", "", t("เว้นว่างสำหรับ OSS ใช้เมื่อมีบริการ API ที่รองรับ เช่น RustDesk Pro", "Leave empty for OSS. Set only for a compatible client API such as RustDesk Pro.")],
+            [t("Public Key · ยืนยันตัวเซิร์ฟเวอร์", "Public key · verifies server identity"), config.key, t("ยังไม่มี Key จาก hbbs", "No key available from hbbs")],
+          ]
+            .map(
+              ([label, value, fallback]) =>
+                `<b>${label}</b><div class="copy"><code>${esc(value || fallback)}</code>${value ? `<button data-copy="${esc(value)}" aria-label="${t("คัดลอก", "Copy")} ${label}">${icon("copy")}</button>` : ""}</div>`,
+            )
+            .join("");
+          const networkHint = {
+            lan: t("ใช้เมื่อเครื่องอยู่ในเครือข่ายเดียวกับเซิร์ฟเวอร์ เชื่อมต่อได้โดยไม่ต้องเปิด Tailscale", "Use this on the server’s local network. Tailscale is optional."),
+            internet: t("สำหรับเครื่องนอกสำนักงาน ถ้า NAS อยู่หลังเราเตอร์ NAT ผู้ดูแลต้องตั้ง port forwarding มาที่ NAS และอนุญาต TCP 21115–21117 กับ UDP 21116 ในไฟร์วอลล์ก่อน หากยังไม่ได้เปิดพอร์ต ให้ใช้ Tailscale ขององค์กรเมื่อมีสิทธิ์", "For off-site devices. If the NAS is behind a NAT router, the administrator must forward TCP 21115–21117 and UDP 21116 to the NAS and allow them through its firewall. If the ports are closed, use the organization’s Tailscale network if available."),
+            tailscale: t("สำหรับเครื่องที่เชื่อมต่อเครือข่าย Tailscale ขององค์กรอยู่แล้ว หากไม่ได้ใช้ ให้เลือก LAN หรืออินเทอร์เน็ตตามที่ผู้ดูแลตั้งค่าไว้", "Use this when the device is connected to the organization’s Tailscale network. Otherwise, use a configured LAN or Internet address."),
+          };
+          const hint = networkHint[selectedNetwork?.[0]] || t("ขอที่อยู่ ID server สำหรับเครือข่ายที่เครื่องนี้ใช้งานจากผู้ดูแล", "Ask the administrator for an ID server address reachable from this device.");
+          $("connection").insertAdjacentHTML("afterbegin", `<p class="hint">${hint}</p>`);
+          const ready = endpoint && config.key?.trim();
+          $("connection").insertAdjacentHTML("beforeend", `<div class="row wrap sectionhead">
+            <button data-export-config ${ready ? "" : "disabled"}>${t("ดาวน์โหลด Server Config", "Download server config")}</button>
+            <button data-copy-config ${ready ? "" : "disabled"}>${icon("copy")}${t("คัดลอก Server Config", "Copy server config")}</button></div>
+            <p class="hint">${ready ? t("คัดลอก Server Config หรือเปิดไฟล์ .txt แล้วคัดลอกข้อความทั้งหมด จากนั้นใน RustDesk ไปที่ Settings → Network → Unlock → Import Server Config แล้วกด Apply", "Copy the server config here or copy all text from the downloaded .txt file. In RustDesk, open Settings → Network → Unlock → Import Server Config, then select Apply.")
+            : t("ต้องมีทั้ง ID server และ Key จึงจะส่งออกได้", "An ID server and public key are required to export.")}</p>`);
+
+        }
+        select(
+          Math.max(
+            0,
+            tabs.findIndex(([id]) => id === preferred),
+          ),
+        );
+        $("view").onclick = async (e) => {
+          const b = e.target.closest("button");
+          if (!b) return;
+          if (b.hasAttribute("data-tab")) {
+            const index = Number(b.dataset.tab);
+            select(index);
+            try {
+              localStorage.setItem(networkKey, tabs[index][0]);
+            } catch {}
+          } else if (b.hasAttribute("data-export-config")) {
+            const url = URL.createObjectURL(new Blob([configString()], {type: "text/plain;charset=utf-8"}));
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `rustdesk-${selectedNetwork[0]}-config.txt`;
+            document.body.append(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+          } else if (b.hasAttribute("data-copy-config")) {
+            await copyText(configString());
+          } else if (b.hasAttribute("data-copy") && await copyText(b.dataset.copy)) {
+            b.textContent = t("คัดลอกแล้ว ✓", "Copied ✓");
+            setTimeout(() => (b.innerHTML = icon("copy")), 1800);
+          }
+        };
+      }
+      function search(id, label) {
+        return `<input type="search" id="${id}" aria-label="${label}" placeholder="${label}">`;
+      }
+      function table(head, body) {
+        return `<div class="tablewrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+      }
+      function headers(labels) {
+        return labels.map((label) => `<th scope="col">${label}</th>`).join("");
+      }
+      async function openLoginPolicy() {
+        try {
+          const policy = await api("login-policy");
+          function duration(role, label, max) {
+            const options = Array.from({ length: max + 1 }, (_, n) => {
+              const text = n ? t(n + " วัน", n + (n === 1 ? " day" : " days")) : t("ปิด", "Off");
+              return `<option value="${n}" ${policy[role] === n ? "selected" : ""}>${text}</option>`;
+            }).join("");
+            return `<label class="field">${label}<select name="${role}">${options}</select></label>`;
+          }
+          showModal(t("การเข้าสู่ระบบ", "Sign-in settings"),
+            `<p>${t("ระยะเวลาที่อนุญาตให้อยู่ในระบบเมื่อเลือกจดจำเครื่อง", "How long to stay signed in when remembering a device")}</p>` +
+            duration("user", t("ผู้ใช้ทั่วไป", "Standard users"), 30) +
+            duration("admin", t("ผู้ดูแลระบบ", "Administrators"), 7) +
+            `<p class="hint">${t("นับจากเวลาเข้าสู่ระบบ การลดวันหรือปิดจะมีผลกับเครื่องที่จดจำไว้แล้ว", "The duration starts at sign-in. Shortening or disabling it also applies to devices already remembered.")}</p>`,
+            t("บันทึก", "Save"), async (data) => {
+              await api("login-policy", { user: Number(data.user), admin: Number(data.admin) });
+              toast(t("บันทึกการตั้งค่าแล้ว", "Settings saved"));
+            });
+        } catch (err) { toast(err.message, true); }
+      }
+      async function openDevicePolicy() {
+        try {
+          const { require_approval, claim_window_minutes: minutes } = await api("device-policy");
+          showModal(t("การเพิ่มอุปกรณ์", "Device enrollment"),
+            `<label class="field">${t("เมื่อผู้ใช้เพิ่มอุปกรณ์ด้วย RustDesk ID", "When a user adds a device by RustDesk ID")}<select name="mode">
+              <option value="review">${t("ต้องให้ผู้ดูแลอนุมัติ", "Require administrator approval")}</option>
+              <option value="auto" ${require_approval ? "" : "selected"}>${t("เพิ่มเข้าบัญชีได้ทันที", "Allow immediate enrollment")}</option></select></label>
+              <p class="hint">${t(`โหมดเพิ่มทันทีใช้กับอุปกรณ์ที่ยังไม่มีเจ้าของและลงทะเบียนกับเซิร์ฟเวอร์ครั้งแรกภายใน ${minutes} นาทีที่ผ่านมา คำขออื่นต้องรอผู้ดูแลอนุมัติ`, `Immediate enrollment applies only to unassigned devices first registered within the last ${minutes} minutes. Other requests go to administrator review.`)}</p>`,
+            t("บันทึก", "Save"), async ({ mode }) => {
+              await api("device-policy", { require_approval: mode === "review" });
+              toast(t("บันทึกการตั้งค่าแล้ว", "Settings saved"));
+            });
+        } catch (err) { toast(err.message, true); }
+      }
+      function enrollmentPrompt(id) {
+        const consoleURL = location.origin + (isAdmin ? "/#mine" : "/#devices");
+        const identify = id
+          ? t("ใช้ RustDesk ID ที่ฉันกรอกไว้ ", "Use the RustDesk ID I entered: ") + JSON.stringify(id)
+          : t("อ่าน RustDesk ID ของเครื่องนี้จากแอป RustDesk หากอ่านไม่ได้ ให้ถามฉันว่า ID ที่แอปแสดงคืออะไร",
+              "Read this device’s ID from the local RustDesk app. If you cannot read it, ask me for the ID shown in the app.");
+        const enroll = t("ตรวจเครื่องและคำขอของฉันด้วย GET /api/devices?scope=mine ถ้ามี ID นี้แล้วให้แจ้งสถานะ มิฉะนั้นเรียก POST /api/devices/request โดยส่ง id เป็นสตริง แล้วแจ้งว่าเพิ่มแล้วหรือรออนุมัติตามผลที่ระบบตอบ",
+          "Check my devices and requests using GET /api/devices?scope=mine. If the ID is already there, report its status. Otherwise call POST /api/devices/request with a JSON string field named id and report whether it was added or is pending approval.");
+        return [
+          t("ช่วยเพิ่มเครื่องนี้เข้าบัญชีของฉันใน RustDesk Console ที่ ", "Help me add this device to my account in RustDesk Console at ") + consoleURL,
+          t("ใช้แท็บคอนโซลที่ฉันล็อกอินอยู่ เรียก window.rustDeskConsole.describe() ตรวจบัญชีและคำสั่งที่ใช้ได้ แล้วอ่าน GET /api/docs?lang=th หากเข้าเซสชันไม่ได้ ให้ฉันเปิดคอนโซลและเข้าสู่ระบบเอง",
+            "Use my signed-in console tab. Call window.rustDeskConsole.describe() to check the account and available operations, then read GET /api/docs?lang=en. If the session is unavailable, ask me to open the console and sign in."),
+          t("ถ้าเครื่องที่จะเพิ่มลงทะเบียนกับเซิร์ฟเวอร์องค์กรแล้ว ให้ใช้ค่าเดิม สำหรับเครื่องใหม่ อ่าน GET /api/config แล้วเปิดหน้า “ตั้งค่า client” เลือก LAN, Internet หรือ Tailscale ตามเครือข่ายที่เครื่องนั้นเข้าถึง ใช้ ID server, Relay server พร้อมพอร์ต และ Public Key ตามแท็บที่เลือก เว้น API server สำหรับ OSS",
+            "Keep the settings on a device already registered with the organization’s server. For a new device, read GET /api/config and open Client setup. Choose LAN, Internet or Tailscale according to the network that device can reach. Use the tab’s ID server, relay with port and public key. Leave API server empty for OSS."),
+          identify,
+          enroll,
+          t("ถ้าได้ pending ให้แจ้งว่ารออนุมัติและหยุดส่งคำขอซ้ำ การเพิ่มเข้าบัญชีหรือเห็น Ready ยังไม่ยืนยันว่ารีโมตสำเร็จ",
+            "If pending, report that approval is outstanding and do not resubmit. Account ownership or a Ready indicator alone does not establish a working remote session."),
+          t("เมื่อตรวจการรีโมต ให้แยกผลของเครื่องควบคุมและเครื่องปลายทาง ตรวจ ID server, Relay และ Key ใน Settings ของแต่ละเครื่อง เปิด “ตั้งค่า client → ตรวจ DNS, พอร์ต และ Relay” รันคำสั่งบนแต่ละฝั่งแล้วเทียบผล DNS และ TCP พร้อมเวลา ถ้าเข้าถึงอีกเครื่องไม่ได้ ขอรายงานจากผู้ใช้เครื่องนั้น ผล TCP ไม่ยืนยัน UDP 21116",
+            "For a remote connection check, inspect the controlling device and the remote device separately. Check each client’s ID server, relay and key in Settings. In Client setup → Diagnose DNS, ports and relay, run the check on each side and compare timestamped DNS and TCP results. If you cannot access one device, ask its user for the reviewed report. TCP results do not verify UDP 21116."),
+          t("เปิด Log ของ client ทั้งสองฝั่งจากการเชื่อมต่อครั้งเดียวกัน หา relay_server แล้วเทียบ host:port ที่บันทึกกับ Relay ใน Settings หากตั้ง Tailscale หรือ Internet แต่ Log ระบุ LAN ให้รายงานจุดที่ต่างและขอผู้ดูแลตรวจ Relay ที่ hbbs ประกาศ อย่าสรุปว่าต้องใช้ Tailscale จากชื่อ .ts.net หรือจากการที่ติดตั้งแล้วเชื่อมได้เพียงอย่างเดียว ถ้าขาด Log หรือผลตรวจอีกฝั่ง ให้บอกว่ายังยืนยันเส้นทางไม่ได้",
+            "Read both client logs from the same connection attempt. Find relay_server and compare its host:port with each client’s relay setting. If a Tailscale or Internet configuration yields a LAN relay in the log, report the mismatch and ask the administrator to check the relay advertised by hbbs. A .ts.net name or success after installing Tailscale alone does not prove Tailscale is required. If logs or results from one side are missing, report the route as unconfirmed."),
+        ].join("\n\n");
+      }
+
+      function devicePromptControl(idInput) {
+        const section = document.createElement("div");
+        section.className = "stack";
+        section.innerHTML = `<div class="row wrap"><button type="button" data-copy-prompt>${icon("copy")}${t("คัดลอกคำสั่งสำหรับ AI", "Copy prompt for AI")}</button>
+          <span class="hint">${t("นำไปวางในแชต AI บนเครื่องที่ต้องการเพิ่ม", "Paste into your AI chat on the device you want to add.")}</span></div>
+          <details><summary>${t("ดูข้อความคำสั่ง", "View prompt")}</summary><textarea rows="6" readonly aria-label="${t("คำสั่งสำหรับ AI", "Prompt for AI")}" style="width:100%"></textarea></details>`;
+        const field = section.querySelector("textarea");
+        const update = () => { field.value = enrollmentPrompt(idInput?.value.trim() || ""); };
+        update();
+        idInput?.addEventListener("input", update);
+        section.querySelector("button").onclick = async () => {
+          update();
+          if (!(await copyText(field.value))) {
+            section.querySelector("details").open = true;
+            field.focus();
+            field.select();
+          }
+        };
+        return section;
+      }
+
+      async function devices(version) {
+        const manageAll = isAdmin && route === "devices";
+        const endpoint = manageAll ? "devices" : "devices?scope=mine";
+        let { devices, note, owners, requests, require_approval } = await api(endpoint);
+        if (version !== generation) return;
+        $("view").innerHTML =
+          `<section class="panel"><div class="toolbar spread"><h2>${t("รายการอุปกรณ์", "Device list")} <small id="devicecount">(${devices.length})</small></h2>${search("devicequery", t("ค้นหาชื่อ, ID หรือ IP", "Search name, ID or IP"))}</div><div id="list"></div></section><p class="hint sectionhead">${t("RustDesk Server OSS ไม่บันทึกสถานะออนไลน์ ตารางแสดง IP ล่าสุดที่เซิร์ฟเวอร์พบ", "RustDesk Server OSS does not record online status. The table shows each device’s last known IP.")}</p>`;
+        const pendingPanel = document.createElement("section");
+        pendingPanel.className = "panel pad stack";
+        $("view").prepend(pendingPanel);
+        if (!manageAll) {
+          const prompt = devicePromptControl();
+          prompt.classList.add("panel", "pad");
+          $("view").prepend(prompt);
+          $("pageaction").innerHTML = `<button class="primary" id="requestDevice">${icon("plus")}${t("เพิ่มอุปกรณ์", "Add device")}</button>`;
+          $("requestDevice").onclick = () => {
+            const form = showModal(t("เพิ่มอุปกรณ์", "Add device"),
+              `<label class="field">RustDesk ID<input name="id" required maxlength="100" autocomplete="off"></label><p class="hint">${!isAdmin && require_approval
+                ? t("กรอก ID ของอุปกรณ์ที่เชื่อมต่อกับเซิร์ฟเวอร์นี้แล้ว ผู้ดูแลจะตรวจคำขอก่อนเพิ่มเข้าบัญชี", "Enter the ID of a device registered on this server. An administrator will review your request.")
+                : t("กรอก ID ของอุปกรณ์ที่เชื่อมต่อกับเซิร์ฟเวอร์นี้แล้วและยังไม่มีเจ้าของ", "Enter the ID of an unassigned device registered on this server.")} ${t("หากไม่พบเครื่อง ให้ตรวจ ID ปัจจุบัน, ID server และ Key ใน RustDesk แล้วส่ง ID หลังเครื่องลงทะเบียนครั้งแรก", "If the device is missing, check its current ID, ID server and key in RustDesk. Submit the ID after first registration.")}</p>`,
+              t("ยืนยัน", "Confirm"), async ({ id }) => {
+                const result = await api("devices/request", { id: id.trim() });
+                toast(result.state === "pending" ? t("ส่งคำขอแล้ว รอผู้ดูแลอนุมัติ", "Request submitted for approval") : t("เพิ่มเข้าบัญชีแล้ว ลองใส่ ID จากเครื่องควบคุมและให้ปลายทางอนุญาตเพื่อทดสอบรีโมต", "Added to your account. Test a remote session from the controlling device and authorize it on the remote device."));
+                reloadDevices().catch((err) => toast(err.message, true));
+              });
+            form.querySelector(".alert").before(devicePromptControl(form.elements.namedItem("id")));
+          };
+        }
+        function drawRequests() {
+          pendingPanel.hidden = !requests.length;
+          pendingPanel.innerHTML = `<h2>${t("อุปกรณ์ที่รออนุมัติ", "Pending device requests")}</h2>` +
+            requests.map((r, i) => `<div class="row wrap"><strong class="mono">${esc(r.id)}</strong>
+              ${manageAll ? `<span>${esc(r.username)}</span>${r.unresolved ? pill(t("ไม่พบเครื่องที่พร้อมมอบหมาย", "No assignable device"), "warn") : `<button data-review="approve" data-index="${i}">${t("อนุมัติ", "Approve")}</button>`}
+              <button data-review="reject" data-index="${i}">${t("ปฏิเสธ", "Reject")}</button>` : pill(t("รออนุมัติ", "Pending"), "warn")}</div>`).join("");
+        }
+        pendingPanel.onclick = (e) => {
+          const b = e.target.closest("[data-review]");
+          if (!b) return;
+          const { id, username, revision, unresolved } = requests[Number(b.dataset.index)];
+          const decision = b.dataset.review;
+          const title = decision === "approve" ? t("อนุมัติอุปกรณ์", "Approve device") : t("ปฏิเสธคำขอ", "Reject request");
+          showModal(title, `<p>RustDesk ID <strong>${esc(id)}</strong> · ${esc(username)}</p>`, title, async () => {
+            try { await api("devices/review", { id: String(id), username, revision, decision, unresolved }); }
+            finally { reloadDevices().catch((err) => toast(err.message, true)); }
+            toast(t("บันทึกผลแล้ว", "Decision saved"));
+          }, decision === "reject");
+        };
+        let key = "created_at",
+          direction = -1;
+        const columns = [
+          ["name", t("ชื่ออุปกรณ์", "Device name")],
+          ["id", "RustDesk ID"],
+          ...(manageAll ? [["owner", t("เจ้าของ", "Owner")]] : []),
+          ["ip", t("IP ล่าสุด", "Last known IP")],
+          ["created_at", t("ลงทะเบียนเมื่อ", "Registered")],
+          ["note", t("หมายเหตุ", "Note")],
+        ];
+        const unassigned = t("ยังไม่มีเจ้าของ", "Unassigned");
+        function draw() {
+          drawRequests();
+          $("devicecount").textContent = "(" + devices.length + ")";
+          const query = $("devicequery").value.trim().toLowerCase();
+          const rows = devices
+            .filter((d) =>
+              [d.name, d.id, d.ip].some((v) =>
+                String(v ?? "")
+                  .toLowerCase()
+                  .includes(query),
+              ),
+            )
+            .sort(
+              (a, b) =>
+                direction * String(a[key] ?? "").localeCompare(String(b[key] ?? ""), lang, { numeric: true }),
+            );
+          const head = columns
+            .map(
+              ([k, label]) =>
+                `<th scope="col" ${k === key ? `aria-sort="${direction === 1 ? "ascending" : "descending"}"` : ""}><button data-sort="${k}">${label} ${k === key ? (direction === 1 ? "↑" : "↓") : "↕"}</button></th>`,
+            )
+            .join("");
+          $("list").innerHTML = rows.length
+            ? table(
+                head + '<th scope="col">' + t("จัดการ", "Actions") + "</th>",
+                rows
+                  .map(
+                    (d) =>
+                      `<tr><td><button class="quiet" data-edit="${esc(d.device_key)}">${esc(d.name || t("ตั้งชื่ออุปกรณ์", "Name device"))}</button></td><td><div class="device-id"><span class="mono">${esc(d.id)}</span><button data-copy-id="${esc(d.id)}" aria-label="${t("คัดลอก ID", "Copy ID")} · ${esc(d.name || d.id)}">${icon("copy")}${t("คัดลอก ID", "Copy ID")}</button></div></td>${manageAll ? `<td>${esc(d.owner || unassigned)}</td>` : ""}<td class="mono">${esc(d.ip || "—")}</td><td>${relative(d.created_at)}</td><td>${esc(d.note || "—")}</td><td><button data-edit="${esc(d.device_key)}">${t("แก้ไข", "Edit")}</button></td></tr>`,
+                  )
+                  .join(""),
+              )
+            : empty(
+                "devices",
+                query
+                  ? t("ไม่พบอุปกรณ์ที่ค้นหา", "No matching devices")
+                  : manageAll
+                    ? t("ยังไม่มีอุปกรณ์ที่ลงทะเบียน", "No registered devices")
+                    : t("ยังไม่มีอุปกรณ์ที่ได้รับมอบหมาย", "No devices assigned yet"),
+                query
+                  ? t("ลองค้นหาด้วยชื่อ, ID หรือ IP อื่น", "Try another name, ID or IP address.")
+                  : !manageAll
+                    ? t(
+                        "กด “เพิ่มอุปกรณ์” แล้วกรอก RustDesk ID ของคุณ",
+                        "Choose “Add device” and enter your RustDesk ID.",
+                      )
+                    : (note ? serverMessage(note) + " · " : "") +
+                      t(
+                        "ตั้งค่า client แล้วเชื่อมต่อกับเซิร์ฟเวอร์",
+                        "Configure a client and connect it to this server.",
+                      ),
+              );
+          if (!manageAll && !devices.length && !query) {
+            $("list").insertAdjacentHTML(
+              "beforeend",
+              `<div class="device-setup-link"><a href="#setup">${t("ตั้งค่า RustDesk", "Set up RustDesk")} ${icon("arrow")}</a></div>`,
+            );
+          }
+        }
+        async function reloadDevices() {
+          const latest = await api(endpoint);
+          if (version !== generation) return;
+          ({ devices, note, owners, requests, require_approval } = latest);
+          draw();
+        }
+        function edit(device) {
+          const fields = `<p class="hint">RustDesk ID · ${esc(device.id)}</p>
+            <label class="field">${t("ชื่ออุปกรณ์ในคอนโซล", "Device name in this console")}<input name="name" maxlength="100" value="${esc(device.name)}"></label>
+            <label class="field">${t("หมายเหตุ", "Note")}<input name="note" maxlength="300" value="${esc(device.note)}"></label>`;
+          const ownerField = manageAll
+            ? `<label class="field">${t("เจ้าของ", "Owner")}<select name="owner"><option value="">${unassigned}</option>${owners.map((name) => `<option value="${esc(name)}" ${name === device.owner ? "selected" : ""}>${esc(name)}</option>`).join("")}</select></label>`
+            : "";
+          showModal(
+            t("แก้ไขอุปกรณ์", "Edit device"),
+            fields + ownerField,
+            t("บันทึก", "Save"),
+            async (values) => {
+              try {
+                await api("devices", { ...values, device_key: device.device_key, revision: device.revision });
+              } catch (err) {
+                if (version === generation) await reloadDevices().catch((refreshError) => toast(refreshError.message, true));
+                throw err;
+              }
+              toast(t("บันทึกข้อมูลอุปกรณ์แล้ว", "Device details saved"));
+              if (version === generation) reloadDevices().catch((err) => toast(err.message, true));
+            },
+          );
+        }
+        $("devicequery").oninput = draw;
+        $("list").onclick = (e) => {
+          const copy = e.target.closest("[data-copy-id]");
+          if (copy) {
+            copyText(copy.dataset.copyId);
+            return;
+          }
+          const editButton = e.target.closest("[data-edit]");
+          if (editButton) {
+            const device = devices.find((d) => d.device_key === editButton.dataset.edit);
+            if (device) edit(device);
+            return;
+          }
+          const b = e.target.closest("[data-sort]");
+          if (b) {
+            direction = b.dataset.sort === key ? -direction : 1;
+            key = b.dataset.sort;
+            draw();
+            $("list").querySelector(`[data-sort="${key}"]`).focus();
+          }
+        };
+        draw();
+      }
+      function logs(version) {
+        $("view").innerHTML =
+          `<section class="panel"><div class="toolbar"><label>${t("บริการ", "Service")} <select id="logname"><option>hbbs</option><option>hbbr</option></select></label><label>${t("จำนวนบรรทัด", "Lines")} <select id="tail"><option>100</option><option selected>300</option><option>1000</option><option>2000</option></select></label><button id="logload">${icon("refresh")}${t("รีเฟรช", "Refresh")}</button></div>
+ <div class="toolbar" style="border-top:1px solid var(--line)">${search("logquery", t("ค้นหาใน Log", "Search logs"))}<select id="level" aria-label="${t("ระดับข้อความ", "Log level")}"><option value="">${t("ทุกระดับ", "All levels")}</option><option>INFO</option><option>WARN</option><option>ERROR</option></select><label class="check"><input type="checkbox" id="wrap" checked>${t("ตัดบรรทัด", "Wrap lines")}</label><label class="check"><input type="checkbox" id="auto">${t("รีเฟรชอัตโนมัติ", "Auto-refresh")}</label></div>
+ <div class="logbox wrapped" id="logpanel" tabindex="0" aria-label="${t("ข้อความ Log", "Log output")}">${skeleton}</div><div class="toolbar spread"><small id="linecount"></small><div class="row wrap"><button id="copylog" disabled>${icon("copy")}${t("คัดลอกทั้งหมด", "Copy all")}</button><button id="download" disabled>${t("ดาวน์โหลด .txt", "Download .txt")}</button></div></div></section>`;
+        let raw = "",
+          failure = "",
+          request = 0,
+          loading = false;
+        const panel = $("logpanel");
+        function draw(reset = false) {
+          const atEnd = reset || panel.scrollHeight - panel.clientHeight - panel.scrollTop < 8,
+            old = panel.scrollTop;
+          const lines = raw ? raw.replace(/\r?\n$/, "").split(/\r?\n/) : [];
+          const query = $("logquery").value.toLowerCase();
+          const visible = [];
+          for (const line of lines) {
+            const match = /\b(INFO|WARN(?:ING)?|ERROR)\b/i.exec(line);
+            const level = match?.[0].toUpperCase().replace("WARNING", "WARN");
+            if (($("level").value && level !== $("level").value) || !line.toLowerCase().includes(query))
+              continue;
+            visible.push(
+              match
+                ? esc(line.slice(0, match.index)) +
+                    `<span class="level ${{ INFO: "ok", WARN: "warn", ERROR: "bad" }[level]}">${esc(match[0])}</span>` +
+                    esc(line.slice(match.index + match[0].length))
+                : esc(line),
+            );
+          }
+          panel.innerHTML = failure
+            ? empty(
+                "logs",
+                t("อ่าน Log ไม่สำเร็จ", "Unable to read logs"),
+                t("ตรวจสอบการเชื่อมต่อกับ Docker แล้วกดรีเฟรช", "Check the Docker connection and refresh."),
+              ) +
+              ('<details class="logdetail"><summary>' +
+                t("รายละเอียดข้อผิดพลาด", "Error details") +
+                "</summary>") +
+              esc(failure) +
+              "</details>"
+            : visible.length
+              ? visible.join("\n")
+              : empty(
+                  "logs",
+                  raw
+                    ? t("ไม่พบข้อความที่ตรงกับตัวกรอง", "No matching messages")
+                    : t("ยังไม่มีข้อความ Log", "No log messages yet"),
+                );
+          panel.scrollTop = atEnd ? panel.scrollHeight : old;
+          $("linecount").textContent =
+            `${t("แสดง", "Showing")} ${visible.length} ${t("จาก", "of")} ${lines.length} ${t("บรรทัด", "lines")}`;
+          $("copylog").disabled = $("download").disabled = !raw;
+        }
+        async function load(reset = false) {
+          const seq = ++request;
+          loading = true;
+          if (reset) {
+            raw = "";
+            failure = "";
+            panel.innerHTML = skeleton;
+            $("download").disabled = $("copylog").disabled = true;
+            $("linecount").textContent = "";
+          }
+          try {
+            const d = await api(`logs?name=${$("logname").value}&tail=${$("tail").value}`);
+            if (version !== generation || seq !== request) return;
+            raw = d.logs;
+            failure = /^\(docker returned \d+\)$/.test(raw) ? raw : "";
+            if (failure) raw = "";
+          } catch (err) {
+            if (version !== generation || seq !== request) return;
+            failure = err.message;
+            raw = "";
+          } finally {
+            if (seq === request) loading = false;
+          }
+          draw(reset);
+        }
+        $("logload").onclick = () => load();
+        $("logname").onchange = $("tail").onchange = () => load(true);
+        $("logquery").oninput = $("level").onchange = () => draw();
+        $("wrap").onchange = () => panel.classList.toggle("wrapped", $("wrap").checked);
+        $("copylog").onclick = () => copyText(raw);
+        $("download").onclick = () => {
+          const url = URL.createObjectURL(new Blob([raw], { type: "text/plain;charset=utf-8" }));
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = $("logname").value + ".txt";
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        };
+        const interval = setInterval(() => {
+          if (version !== generation) clearInterval(interval);
+          else if ($("auto").checked && !loading) load();
+        }, 5000);
+        load(true);
+      }
+      async function registrationSettings() {
+        try {
+          const policy = await api("registration");
+          const fields = `<label class="check"><input type="checkbox" name="manual" ${policy.manual ? "checked" : ""}>${t("รับสมัครโดยไม่ใช้รหัสองค์กร", "Allow signup without an organization code")}</label>
+            <label class="check"><input type="checkbox" name="require_approval" ${policy.require_approval ? "checked" : ""}>${t("ต้องอนุมัติคำขอที่ไม่มีรหัสก่อนใช้งาน", "Require approval for signups without a code")}</label>
+            <label class="check"><input type="checkbox" name="codes" ${policy.codes ? "checked" : ""}>${t("รับสมัครทันทีด้วยรหัสองค์กร", "Allow instant signup with an organization code")}</label>
+            <p class="hint">${t("หากเปิดรับสมัครโดยไม่ใช้รหัสและไม่ต้องอนุมัติ ผู้สมัครจะเข้าใช้ได้ทันที บัญชีที่รออยู่ยังต้องได้รับอนุมัติ", "If approval is off, signups without a code gain immediate access. Existing pending requests still require approval.")}</p>`;
+          showModal(
+            t("การสมัครบัญชี", "Account registration"),
+            fields,
+            t("บันทึก", "Save"),
+            async (values) => {
+              await api("registration", {
+                manual: values.manual === "on",
+                require_approval: values.require_approval === "on",
+                codes: values.codes === "on",
+              });
+              toast(t("บันทึกการตั้งค่าแล้ว", "Settings saved"));
+              if (route === "codes") navigate();
+            },
+          );
+        } catch (err) {
+          toast(err.message, true);
+        }
+      }
+
+      async function codes(version) {
+        $("pageaction").innerHTML =
+          `<button class="primary" id="createCode">${icon("plus")}${t("สร้างรหัสสมัคร", "Create code")}</button>`;
+        $("view").innerHTML =
+          `<div id="issued" hidden class="panel pad stack" aria-live="polite"></div><section class="panel"><div class="toolbar spread"><h2>${t("รหัสขององค์กร", "Organization codes")}</h2><button id="signupSettings">${t("ตั้งค่าการสมัคร", "Registration settings")}</button></div><div id="codeList">${skeleton}</div></section>`;
+        $("signupSettings").onclick = registrationSettings;
+        let latestRequest = 0;
+        async function refresh() {
+          const request = ++latestRequest;
+          const data = await api("signup-codes");
+          if (version !== generation || request !== latestRequest) return;
+          const rows = data.codes
+            .map((c) => {
+              const active = !c.revoked && (c.expires === null || c.expires * 1000 > Date.now());
+              const status = c.revoked
+                ? pill(t("ยกเลิกแล้ว", "Revoked"))
+                : !active
+                  ? pill(t("หมดอายุ", "Expired"))
+                  : !data.enabled
+                    ? pill(t("พักใช้งาน", "Paused"), "warn")
+                    : pill(t("ใช้ได้", "Active"), "ok");
+              return `<tr><td>${esc(c.label)}</td><td>${status}</td><td data-caption="${t("สร้างโดย", "Created by")}">${esc(c.by)}</td><td data-caption="${t("หมดอายุเมื่อ", "Expires")}">${c.expires === null ? t("ไม่หมดอายุ", "Never expires") : esc(new Date(c.expires * 1000).toLocaleString(lang))}</td><td><div class="row wrap" data-code-id="${esc(c.id)}" ${active && c.expires !== null ? `data-expires="${Number(c.expires) * 1000}"` : ""}><button data-code-action="rename">${t("แก้ชื่อเล่น", "Rename")}</button>${active ? `<button data-code-action="revoke">${t("ยกเลิกรหัส", "Revoke")}</button>` : ""}<button class="danger" data-code-action="delete">${t("ลบรหัส", "Delete")}</button></div></td></tr>`;
+            })
+            .join("");
+          $("codeList").innerHTML =
+            (data.enabled
+              ? ""
+              : `<p class="hint pad">${t("ปิดการสมัครด้วยรหัสอยู่", "Code-based registration is turned off.")}</p>`) +
+            (rows
+              ? table(
+                  headers([
+                    t("ชื่อเล่น", "Nickname"),
+                    t("สถานะ", "Status"),
+                    t("สร้างโดย", "Created by"),
+                    t("หมดอายุเมื่อ", "Expires"),
+                    t("จัดการ", "Actions"),
+                  ]),
+                  rows,
+                )
+              : empty("codes", t("ยังไม่มีรหัสสมัคร", "No organization codes yet")));
+          function updateExpiry() {
+            clearTimeout(codeExpiryTimer);
+            const now = Date.now();
+            let next = Infinity;
+            for (const group of $("codeList").querySelectorAll("[data-expires]")) {
+              const deadline = Number(group.dataset.expires);
+              if (deadline > now) {
+                next = Math.min(next, deadline);
+                continue;
+              }
+              const row = group.closest("tr");
+              row.cells[1].innerHTML = pill(t("หมดอายุ", "Expired"));
+              const revoke = group.querySelector('[data-code-action="revoke"]');
+              if (revoke === document.activeElement) group.querySelector("button").focus();
+              revoke?.remove();
+              delete group.dataset.expires;
+            }
+            if (Number.isFinite(next)) {
+              codeExpiryTimer = setTimeout(updateExpiry, Math.min(next - now, 2147483647));
+            }
+          }
+          updateExpiry();
+          $("codeList").onclick = (e) => {
+            const button = e.target.closest("[data-code-action]");
+            if (!button) return;
+            const action = button.dataset.codeAction;
+            const id = button.closest("[data-code-id]").dataset.codeId;
+            const code = data.codes.find((c) => c.id === id);
+            if (action === "rename") {
+              showModal(
+                t("แก้ชื่อเล่นรหัส", "Rename signup code"),
+                `<label class="field">${t("ชื่อเล่น", "Nickname")}<input name="label" value="${esc(code.label)}" maxlength="80" required></label>`,
+                t("บันทึก", "Save"),
+                async ({ label }) => {
+                  await api("signup-codes/rename", { id, label });
+                  if (version === generation && $("issued").dataset.id === id && !$("issued").hidden) {
+                    $("issued").querySelector("[data-issued-label]").textContent = label.trim();
+                  }
+                  toast(t("บันทึกชื่อเล่นแล้ว", "Nickname saved"));
+                  if (version === generation) refresh().catch((err) => toast(err.message, true));
+                },
+              );
+              return;
+            }
+            const deleting = action === "delete";
+            showModal(
+              (deleting ? t("ลบรหัสถาวร", "Permanently delete code") : t("ยกเลิกรหัส", "Revoke code")) +
+                " · " +
+                code.label,
+              `<p>${deleting ? t("รหัสนี้จะหายจากรายการและใช้สมัครไม่ได้อีก บัญชีที่เคยใช้รหัสยังเข้าใช้งานได้", "This code will be removed permanently. Existing accounts keep their access.") : t("ผู้สมัครใหม่จะใช้รหัสนี้ไม่ได้ บัญชีที่สมัครแล้วจะยังใช้งานได้", "New registrations cannot use this code. Existing accounts keep their access.")}</p>`,
+              t("ยืนยัน", "Confirm"),
+              async () => {
+                await api("signup-codes/" + action, { id });
+                if (version === generation) {
+                  if ($("issued").dataset.id === id) {
+                    $("issued").replaceChildren();
+                    $("issued").hidden = true;
+                  }
+                  refresh().catch((err) => toast(err.message, true));
+                }
+              },
+              true,
+            );
+          };
+        }
+        $("createCode").onclick = () => {
+          const defaultExpiry = new Date();
+          defaultExpiry.setDate(defaultExpiry.getDate() + 30);
+          const localValue = new Date(defaultExpiry.getTime() - defaultExpiry.getTimezoneOffset() * 60000)
+            .toISOString()
+            .slice(0, 16);
+          const form = showModal(
+            t("สร้างรหัสสมัคร", "Create signup code"),
+            `<label class="field">${t("ชื่อเล่น เช่น ทีมบัญชี", "Nickname, e.g. Accounting")}<input name="label" maxlength="80" required></label>
+          <label class="field">${t("อายุการใช้งาน", "Validity")}<select name="validity"><option value="until">${t("กำหนดวันหมดอายุ", "Valid until")}</option><option value="never">${t("ไม่หมดอายุ", "Never expires")}</option></select></label>
+          <label class="field" data-expiry-field>${t("หมดอายุวันที่และเวลา", "Expires on")} (${esc(Intl.DateTimeFormat().resolvedOptions().timeZone)})<input type="datetime-local" name="until" value="${localValue}" required></label>
+          <p class="hint">${t("หลายคนใช้รหัสนี้สมัครบัญชีทั่วไปได้จนหมดอายุหรือถูกยกเลิก", "Multiple people can use this code to create standard accounts until it expires or is revoked.")}</p>`,
+            t("สร้างรหัส", "Create"),
+            async (body) => {
+              const expires =
+                body.validity === "never" ? null : Math.floor(new Date(body.until).getTime() / 1000);
+              if (expires !== null && (!Number.isFinite(expires) || expires * 1000 <= Date.now())) {
+                throw Error(t("กรุณาเลือกวันและเวลาในอนาคต", "Choose a future expiry date and time."));
+              }
+              const { code } = await api("signup-codes", { label: body.label, expires });
+              if (version !== generation) return;
+              const box = $("issued");
+              box.hidden = false;
+              box.dataset.id = code.split(".")[0];
+              box.innerHTML = `<strong data-issued-label></strong><span>${t("คัดลอกรหัสตอนนี้ ระบบจะแสดงเพียงครั้งเดียว", "Copy this code now. It is shown only once.")}</span><div class="copy"><code></code><button type="button" data-copy-issued>${t("คัดลอก", "Copy")}</button></div><button data-hide-issued>${t("ซ่อนรหัส", "Hide code")}</button>`;
+              box.querySelector("[data-issued-label]").textContent = body.label.trim();
+              box.querySelector("code").textContent = code;
+              box.querySelector("[data-copy-issued]").onclick = () => copyText(code);
+              box.querySelector("[data-hide-issued]").onclick = () => {
+                box.replaceChildren();
+                box.hidden = true;
+              };
+              refresh().catch((err) => toast(err.message, true));
+            },
+          );
+          form.elements.validity.onchange = () => {
+            const never = form.elements.validity.value === "never";
+            form.elements.until.disabled = never;
+            form.querySelector("[data-expiry-field]").hidden = never;
+          };
+        };
+        await refresh();
+      }
+
+      async function users(version) {
+        $("pageaction").innerHTML =
+          `<button id="add" class="primary">${icon("plus")}${t("เพิ่มบัญชี", "Add account")}</button>`;
+        $("add").onclick = addUser;
+        const { users } = await api("users");
+        if (version !== generation) return;
+        $("view").innerHTML =
+          `<section class="panel"><div class="toolbar"><h2>${t("บัญชีทั้งหมด", "All accounts")} <small>(${users.length})</small></h2></div>${table(headers([t("ชื่อผู้ใช้", "Username"), t("บทบาท", "Role"), t("สถานะ 2FA", "2FA status"), t("สถานะบัญชี", "Account status"), t("สร้างเมื่อ", "Created"), t("สร้างโดย", "Created by"), '<span class="sr">' + t("จัดการบัญชี", "Manage account") + "</span>"]), users.map((u, i) => `<tr><td><div class="row"><span class="avatar" ${u.me ? "data-own-avatar" : ""}>${portrait(u.avatar)}</span><strong>${esc(u.username)}</strong>${u.me ? "<small>" + t("(คุณ)", "(you)") + "</small>" : ""}</div></td><td>${u.role === "admin" ? t("ผู้ดูแล", "Administrator") : t("ผู้ใช้ทั่วไป", "Standard user")}</td><td>${u.totp ? pill(t("เปิดแล้ว", "Enabled"), "ok") : u.role === "admin" ? pill(t("รอผูกแอป", "Enrollment pending"), "warn") : pill(t("ปิดอยู่", "Off"))}</td><td>${u.pending ? `${pill(t("รออนุมัติ", "Pending approval"), "warn")} <button data-approve="${i}">${t("อนุมัติ", "Approve")}</button>` : pill(t("ใช้งานได้", "Approved"), "ok")}</td><td>${relative(u.created)}</td><td>${esc(u.created_by || "—")}</td><td><button data-person="${i}" class="quiet icon" aria-label="${t("จัดการบัญชี", "Manage account")} ${esc(u.username)}" aria-expanded="false">${icon("dots")}</button></td></tr>`).join(""))}</section>
+ <div id="rowmenu" popover class="actions" style="position:fixed;inset:auto;margin:0" aria-label="${t("การจัดการบัญชี", "Account actions")}"></div>`;
+        const menu = $("rowmenu");
+        let trigger;
+        menu.addEventListener("toggle", () =>
+          trigger?.setAttribute("aria-expanded", String(menu.matches(":popover-open"))),
+        );
+        $("view").onclick = (e) => {
+          const approve = e.target.closest("[data-approve]");
+          if (approve) {
+            const u = users[Number(approve.dataset.approve)];
+            showModal(
+              t("อนุมัติบัญชี", "Approve account") + " · " + u.username,
+              `<p>${t("ผู้สมัครจะเข้าสู่ระบบได้ด้วยสิทธิ์ผู้ใช้ทั่วไป", "The applicant will be able to sign in as a standard user.")}</p>`,
+              t("อนุมัติ", "Approve"),
+              async () => {
+                await api("users/approve", { username: u.username, account_id: u.account_id });
+                toast(t("อนุมัติบัญชีแล้ว", "Account approved"));
+                if (route === "users") refreshUsers();
+              },
+            );
+            return;
+          }
+          const b = e.target.closest("[data-person]");
+          if (!b) return;
+          if (trigger === b && menu.matches(":popover-open")) {
+            menu.hidePopover();
+            return;
+          }
+          trigger?.setAttribute("aria-expanded", "false");
+          trigger = b;
+          const u = users[Number(b.dataset.person)];
+          const demoting = u.role === "admin";
+          const roleAction = demoting ? "demote" : "promote";
+          const roleLabel = demoting
+            ? t("เปลี่ยนเป็นผู้ใช้ทั่วไป", "Make standard user")
+            : t("เปลี่ยนเป็นผู้ดูแล", "Make administrator");
+          menu.innerHTML =
+            (u.me ? "" : `<button data-op="${roleAction}">${roleLabel}</button>`) +
+            (u.me ? "" : `<button data-op="set-password">${t("ตั้งรหัสผ่านใหม่", "Set new password")}</button>`) +
+            '<button data-op="reset-2fa">' +
+            t("รีเซ็ต 2FA", "Reset 2FA") +
+            "</button>" +
+            (u.me
+              ? ""
+              : '<button class="danger" data-op="delete">' + t("ลบบัญชี", "Delete account") + "</button>");
+          if (u.pending)
+            menu.innerHTML =
+              '<button class="danger" data-op="delete">' + t("ลบคำขอ", "Delete request") + "</button>";
+          menu.showPopover();
+          const rect = b.getBoundingClientRect();
+          menu.style.left =
+            Math.max(8, Math.min(innerWidth - menu.offsetWidth - 8, rect.right - menu.offsetWidth)) + "px";
+          menu.style.top =
+            (rect.bottom + menu.offsetHeight < innerHeight
+              ? rect.bottom
+              : Math.max(8, rect.top - menu.offsetHeight)) + "px";
+          menu.firstElementChild.focus();
+          menu.onclick = (ev) => {
+            const op = ev.target.closest("[data-op]")?.dataset.op;
+            if (!op) return;
+            menu.hidePopover();
+            b.focus();
+            if (op === "set-password") {
+              const form = showModal(
+                t("ตั้งรหัสผ่านใหม่", "Set new password") + " · " + u.username,
+                `<p class="hint">${t("ผู้ใช้จะถูกออกจากระบบทุกอุปกรณ์ แอป 2FA เดิมยังใช้ได้ ส่งรหัสผ่านให้ผู้ใช้ทางช่องทางที่ปลอดภัย แล้วแนะนำให้เปลี่ยนเองหลังเข้าสู่ระบบ", "The user is signed out on every device and keeps their 2FA app. Share the password over a safe channel and ask them to change it after signing in.")}</p>` +
+                  passwordField("password", t("รหัสผ่านใหม่ (อย่างน้อย 10 ตัว)", "New password (at least 10 characters)"), "new-password", 10) +
+                  `<div class="row wrap"><button type="button" data-generate>${t("สุ่มรหัสผ่าน", "Generate password")}</button><button type="button" data-copy-password>${t("คัดลอกรหัสผ่าน", "Copy password")}</button></div>` +
+                  `<label class="field">${t("รหัส 2FA ของคุณ (ยืนยันการเปลี่ยน)", "Your 2FA code (to confirm)")}<input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required></label>`,
+                t("ตั้งรหัสผ่าน", "Set password"),
+                async ({ password, otp }) => {
+                  await api("users/set-password", { username: u.username, password, otp });
+                  toast(t("ตั้งรหัสผ่านใหม่แล้ว", "Password updated"));
+                  if (route === "users") refreshUsers();
+                },
+              );
+              form.querySelector("[data-generate]").onclick = () => {
+                const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+                const field = form.elements.password;
+                field.value = Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => chars[x % 64]).join("");
+              };
+              form.querySelector("[data-copy-password]").onclick = () => {
+                if (form.elements.password.value.length >= 10) copyText(form.elements.password.value);
+                else form.elements.password.reportValidity();
+              };
+              return;
+            }
+            if (op === roleAction) {
+              const message = demoting
+                ? t(
+                    "บัญชีนี้จะออกจากระบบทุกอุปกรณ์ เมื่อเข้าสู่ระบบใหม่จะมีสิทธิ์ผู้ใช้ทั่วไป การตั้งค่า 2FA เดิมยังใช้ได้",
+                    "This account will be signed out on all devices and will have standard access at the next sign-in. Its existing 2FA settings are preserved.",
+                  )
+                : t(
+                    "บัญชีนี้จะจัดการบริการและบัญชีผู้ใช้ทั้งหมดได้ เจ้าของบัญชีต้องเข้าสู่ระบบใหม่และยืนยัน 2FA ก่อนใช้สิทธิ์ผู้ดูแล",
+                    "This account will be able to manage services and all users. The owner must sign in again and verify 2FA before using administrator privileges.",
+                  );
+              showModal(roleLabel + " · " + u.username, `<p>${message}</p>`, roleLabel, async () => {
+                await api("users/" + roleAction, { username: u.username });
+                toast(
+                  demoting
+                    ? t("เปลี่ยนเป็นผู้ใช้ทั่วไปแล้ว", "Changed to standard user")
+                    : t("เปลี่ยนเป็นผู้ดูแลแล้ว", "Administrator access granted"),
+                );
+                if (route === "users") refreshUsers();
+              });
+              return;
+            }
+            const del = op === "delete",
+              label = del ? t("ลบบัญชี", "Delete account") : t("รีเซ็ต 2FA", "Reset 2FA");
+            showModal(
+              label + " " + u.username,
+              del
+                ? "<p>" +
+                    t(
+                      "บัญชีนี้จะไม่สามารถเข้าสู่ระบบได้หลังจากลบ",
+                      "This account will no longer be able to sign in.",
+                    ) +
+                    "</p>"
+                : "<p>" +
+                    (u.role === "user" && !userTotpRequired
+                      ? t(
+                          "ผู้ใช้จะเข้าสู่ระบบด้วยรหัสผ่านและเลือกผูกแอปใหม่ได้",
+                          "This user can sign in with a password and enroll again.",
+                        )
+                      : t(
+                          "ผู้ใช้ต้องผูกแอป Authenticator ใหม่ในการเข้าสู่ระบบครั้งถัดไป",
+                          "This user must enroll their authenticator again at the next sign-in.",
+                        )) +
+                    "</p>",
+              label,
+              async () => {
+                const result = await api("users/" + op, { username: u.username });
+                if (result.self) location.replace("/login");
+                else {
+                  toast(del ? t("ลบบัญชีแล้ว", "Account deleted") : t("รีเซ็ต 2FA แล้ว", "2FA reset"));
+                  if (route === "users") refreshUsers();
+                }
+              },
+              true,
+            );
+          };
+        };
+      }
+      function refreshUsers() {
+        users(generation).catch((err) => toast(err.message, true));
+      }
+      function addUser() {
+        const form = showModal(
+          t("เพิ่มบัญชี", "Add account"),
+          '<label class="field">' +
+            t("ชื่อผู้ใช้", "Username") +
+            '<input name="username" pattern="[a-z0-9._\\-]{3,32}" required autocomplete="off"><small>' +
+            t(
+              "ใช้ a–z, 0–9, จุด, ขีดล่าง หรือขีดกลาง 3–32 ตัว",
+              "Use 3–32 lowercase letters, digits, periods, underscores or hyphens.",
+            ) +
+            "</small></label>" +
+            `<label class="field">${t("บทบาท", "Role")}<select name="role"><option value="user">${t("ผู้ใช้ทั่วไป", "Standard user")}</option><option value="admin">${t("ผู้ดูแล", "Administrator")}</option></select></label>` +
+            passwordField(
+              "password",
+              t("รหัสผ่านเริ่มต้น (อย่างน้อย 10 ตัว)", "Initial password (at least 10 characters)"),
+              "new-password",
+              10,
+            ) +
+            ('<div class="row wrap"><button type="button" data-generate>' +
+              t("สุ่มรหัสผ่าน", "Generate password") +
+              '</button><button type="button" data-credentials>' +
+              t("คัดลอกข้อมูลเข้าสู่ระบบ", "Copy credentials") +
+              '</button></div><p class="hint">' +
+              (userTotpRequired
+                ? t(
+                    "ทุกบัญชีต้องผูกแอป Authenticator เมื่อเข้าสู่ระบบครั้งแรก (ยังไม่ได้เปิดระบบอีเมลกู้คืน)",
+                    "Every account must enroll an authenticator at first sign-in (email recovery is off).",
+                  )
+                : t(
+                    "ผู้ใช้ทั่วไปเลือกเปิด 2FA ได้ ส่วนผู้ดูแลต้องผูกแอปเมื่อเข้าสู่ระบบครั้งแรก",
+                    "2FA is optional for standard users. Administrators must enroll at first sign-in.",
+                  )) +
+              "</p>"),
+          t("เพิ่มบัญชี", "Add account"),
+          async (body) => {
+            await api("users", body);
+            toast(t("เพิ่มบัญชีแล้ว", "Account created"));
+            if (route === "users") refreshUsers();
+          },
+        );
+        form.querySelector("[data-generate]").onclick = () => {
+          const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+          form.elements.password.value = Array.from(
+            crypto.getRandomValues(new Uint8Array(20)),
+            (x) => chars[x % 64],
+          ).join("");
+        };
+        form.querySelector("[data-credentials]").onclick = () => {
+          if (form.reportValidity())
+            copyText(
+              t("ชื่อผู้ใช้", "Username") +
+                ": " +
+                form.elements.username.value +
+                ("\n" + t("รหัสผ่าน", "Password") + ": ") +
+                form.elements.password.value,
+            );
+        };
+      }
+      async function audit(version) {
+        const { entries } = await api("audit");
+        if (version !== generation) return;
+        $("view").innerHTML =
+          `<section class="panel"><div class="toolbar">${search("audituser", t("ค้นหาชื่อผู้ใช้", "Search users"))}${search("auditaction", t("ค้นหาการกระทำ", "Search actions"))}</div><div id="history"></div></section>`;
+        function draw() {
+          const rows = entries.filter(
+            (r) =>
+              String(r.user).toLowerCase().includes($("audituser").value.toLowerCase()) &&
+              String(r.action).toLowerCase().includes($("auditaction").value.toLowerCase()),
+          );
+          $("history").innerHTML = rows.length
+            ? table(
+                headers([t("เวลา", "Time"), t("บัญชี", "Account"), t("การกระทำ", "Action"), "IP"]),
+                rows
+                  .map(
+                    (r) =>
+                      `<tr><td>${relative(r.time)}</td><td>${esc(r.user)}</td><td>${esc(r.action)}</td><td class="mono">${esc(r.ip || "—")}</td></tr>`,
+                  )
+                  .join(""),
+              )
+            : empty("audit", t("ไม่พบประวัติการใช้งาน", "No matching audit entries"));
+        }
+        $("audituser").oninput = $("auditaction").oninput = draw;
+        draw();
+      }
+      async function saveDirectoryChange(path, body, version, refresh) {
+        let saved = false;
+        try {
+          await api(path, body);
+          saved = true;
+        } finally {
+          if (generation === version) {
+            try {
+              await refresh();
+              if (saved) toast(t("บันทึกแล้ว", "Saved"));
+            } catch (err) {
+              const message = saved
+                ? t("บันทึกแล้ว แต่โหลดรายการล่าสุดไม่ได้ กรุณารีเฟรชหน้า", "Saved. Refresh the page to see the latest list.")
+                : t("โหลดรายการล่าสุดไม่ได้ กรุณารีเฟรชหน้า", "Could not load the latest list. Refresh the page.");
+              toast(message + " · " + err.message, true);
+            }
+          }
+        }
+      }
+      async function addressbook(version) {
+        const { books } = await api("address-book");
+        if (version !== generation) return;
+        const label = (book) => book.id === "personal" ? t("สมุดส่วนตัว", "Personal address book") : book.name;
+        $("view").innerHTML = `<section class="panel"><div class="toolbar spread"><label>${t("เลือกสมุด", "Address book")} <select id="bookSelect">${books.map(b => `<option value="${esc(b.id)}">${esc(label(b))}</option>`).join("")}</select></label>${search("bookQuery", t("ค้นหาชื่อหรือ RustDesk ID", "Search name or RustDesk ID"))}</div><div id="bookRows"></div></section>`;
+        $("pageaction").innerHTML = `<button class="primary" id="addContact">${icon("plus")}${t("เพิ่มรายชื่อ", "Add contact")}</button>`;
+        const current = () => books[$("bookSelect").selectedIndex];
+        async function change(path, body) {
+          const selected = current().id;
+          await saveDirectoryChange(path, { book: selected, ...body }, version, async () => {
+            const fresh = await api("address-book");
+            if (version !== generation) return;
+            const updated = fresh.books.find(b => b.id === selected);
+            if (updated) {
+              Object.assign(books.find(b => b.id === selected), updated);
+              draw();
+            } else await navigate();
+          });
+        }
+        function edit(id) {
+          const entry = current().entries[id];
+          showModal(entry ? t("แก้ไขรายชื่อ", "Edit contact") : t("เพิ่มรายชื่อ", "Add contact"),
+            `<p class="hint">${esc(label(current()))}</p><label class="field">${t("ชื่อที่แสดง", "Display name")}<input name="name" maxlength="100" required value="${esc(entry?.name || "")}"></label>
+             <label class="field">RustDesk ID<input name="device_id" maxlength="100" required value="${esc(entry?.device_id || "")}"></label>`,
+            t("บันทึก", "Save"), data => change("address-book", entry ? { ...data, id, revision: entry.revision } : data));
+        }
+        function draw() {
+          const book = current(), query = $("bookQuery").value.trim().toLowerCase();
+          $("addContact").hidden = !book.editable;
+          const rows = Object.entries(book.entries).filter(([,e]) => [e.name,e.device_id].some(v => v.toLowerCase().includes(query)))
+            .sort((a,b) => a[1].name.localeCompare(b[1].name, lang));
+          $("bookRows").innerHTML = rows.map(([id, e]) => `<div class="directory-row" data-entry="${esc(id)}"><div><strong>${esc(e.name)}</strong><br><span class="mono">${esc(e.device_id)}</span></div><div class="row wrap">
+            <button data-action="copy">${icon("copy")}${t("คัดลอก ID", "Copy ID")}</button>${book.editable ? `<button data-action="edit">${t("แก้ไข", "Edit")}</button><button data-action="delete" class="danger">${t("ลบ", "Delete")}</button>` : ""}</div></div>`).join("") || empty("addressbook", query ? t("ไม่พบรายชื่อ", "No matching contacts") : t("ยังไม่มีรายชื่อในสมุดนี้", "No contacts in this book"));
+        }
+        $("bookSelect").onchange = () => { $("bookQuery").value = ""; draw(); };
+        $("bookQuery").oninput = draw;
+        $("addContact").onclick = () => edit();
+        $("bookRows").onclick = event => {
+          const button = event.target.closest("[data-action]");
+          if (!button) return;
+          const id = button.closest("[data-entry]").dataset.entry, entry = current().entries[id];
+          if (button.dataset.action === "copy") return copyText(entry.device_id);
+          if (button.dataset.action === "edit") return edit(id);
+          showModal(t("ลบรายชื่อ", "Delete contact"), `<p>${esc(entry.name)} · ${esc(entry.device_id)}</p>`, t("ลบ", "Delete"),
+            () => change("address-book/delete", { id, revision: entry.revision }), true);
+        };
+        draw();
+      }
+
+      async function groups(version) {
+        const data = await api("groups");
+        if (version !== generation) return;
+        $("pageaction").innerHTML = isAdmin ? `<button id="createGroup" class="primary">${icon("plus")}${t("สร้างกลุ่ม", "Create group")}</button>` : "";
+        const rows = Object.entries(data.groups).sort((a,b) => a[1].name.localeCompare(b[1].name, lang));
+        $("view").innerHTML = `<section class="panel"><div class="toolbar"><h2>${t("กลุ่มผู้ใช้", "User groups")}</h2></div>` + (rows.map(([id,g]) =>
+          `<div class="directory-row" data-group="${esc(id)}"><div><strong>${esc(g.name)}</strong><br><small>${esc(g.members.map(m => data.accounts[m] + (g.moderators.includes(m) ? t(" (ผู้ดูแลกลุ่ม)", " (moderator)") : "")).join(", ") || t("ยังไม่มีสมาชิก", "No members"))}</small></div>
+           <div class="row wrap"><button data-edit-group>${isAdmin ? t("แก้ไข", "Edit") : t("จัดการสมาชิก", "Manage members")}</button>${isAdmin ? `<button data-delete-group class="danger">${t("ลบกลุ่ม", "Delete group")}</button>` : ""}</div></div>`).join("") || empty("groups",t("ยังไม่มีกลุ่ม", "No groups yet"))) + "</section>";
+        async function save(path, body) {
+          await saveDirectoryChange(path, body, version, () => groups(version));
+        }
+        function edit(id) {
+          const g = data.groups[id];
+          const title = !isAdmin ? t("จัดการสมาชิก", "Manage members") : g ? t("แก้ไขกลุ่ม", "Edit group") : t("สร้างกลุ่ม", "Create group");
+          // Moderators see only this group's members and add others by typing a username.
+          const choices = Object.entries(data.accounts).filter(([key]) => isAdmin || g.members.includes(key))
+            .sort((a,b)=>a[1].localeCompare(b[1],lang)).map(([key,n]) => {
+            const mod = g?.moderators.includes(key), joined = g?.members.includes(key);
+            return `<label class="group-role"><span>${esc(n)}</span><select data-account="${esc(key)}" ${mod && !isAdmin ? "disabled" : ""}>
+              <option value="">${t("นอกกลุ่ม", "Outside group")}</option>
+              <option value="member" ${joined && !mod ? "selected" : ""}>${t("สมาชิก", "Member")}</option>
+              ${isAdmin || mod ? `<option value="moderator" ${mod ? "selected" : ""}>${t("ผู้ดูแลกลุ่ม", "Group moderator")}</option>` : ""}</select></label>`;
+          }).join("");
+          const form = showModal(title, (isAdmin
+            ? `<label class="field">${t("ชื่อกลุ่ม", "Group name")}<input name="name" maxlength="80" required value="${esc(g?.name || "")}"></label>`
+            : `<strong>${esc(g.name)}</strong>`) +
+            `<fieldset class="group-members"><legend>${t("สมาชิกและสิทธิ์ในกลุ่ม", "Group membership and roles")}</legend>${choices || `<p class="hint">${t("ยังไม่มีสมาชิกที่คุณจัดการได้", "No members you can manage yet")}</p>`}</fieldset>` +
+            (isAdmin ? "" : `<label class="field">${t("เพิ่มสมาชิกด้วยชื่อผู้ใช้", "Add members by username")}<textarea name="add" rows="3" autocomplete="off" spellcheck="false" placeholder="${t("หนึ่งชื่อต่อบรรทัด หรือคั่นด้วยจุลภาค", "One per line or comma-separated")}"></textarea><small>${t("ขอชื่อผู้ใช้จากเพื่อนร่วมทีม เพิ่มได้เฉพาะผู้ใช้ทั่วไป ครั้งละไม่เกิน 20 ชื่อ", "Ask teammates for their usernames. Only standard users, up to 20 at a time.")}</small></label>`),
+            t("บันทึก", "Save"), ({name, add}) => {
+              const controls = [...form.querySelectorAll("[data-account]")];
+              const members = controls.filter(el => el.value).map(el => el.dataset.account);
+              const body = {members, ...(g ? {id, revision:g.revision} : {})};
+              if (!isAdmin) {
+                const typed = [...new Set(String(add || "").split(/[\s,]+/).map(n => n.trim().toLowerCase()).filter(Boolean))];
+                if (typed.length > 20) throw Error(t("เพิ่มได้ครั้งละไม่เกิน 20 ชื่อ", "Add at most 20 usernames at a time."));
+                return save("groups/members", typed.length ? {...body, add: typed} : body);
+              }
+              const moderators = controls.filter(el => el.value === "moderator").map(el => el.dataset.account);
+              return save("groups", {...body, name, moderators});
+            });
+        }
+        if (isAdmin) $("createGroup").onclick = () => edit();
+        $("view").onclick = event => {
+          const button = event.target.closest("button"), row = button?.closest("[data-group]");
+          if (!row) return;
+          const id = row.dataset.group, g = data.groups[id];
+          if (button.hasAttribute("data-edit-group")) return edit(id);
+          showModal(t("ลบกลุ่ม", "Delete group"), `<p>${esc(g.name)}</p><p>${t("สมุดรายชื่อที่แชร์ของกลุ่มนี้จะถูกลบด้วย", "This also deletes the group’s shared address book.")}</p>`,
+            t("ลบกลุ่ม", "Delete group"), () => save("groups/delete", {id, revision:g.revision}), true);
+        };
+      }
+
+
+      async function docs(version) {
+        const roles = isAdmin ? ["admin", "user"] : ["user"];
+        const guides = Object.fromEntries(await Promise.all(roles.map(async (role) => {
+          const guide = await api(`docs?role=${role}&lang=${lang}`);
+          const reference = {
+            title: t("รายการคำสั่ง API และพารามิเตอร์", "API operations and parameters"),
+            steps: [t("ค้นหาด้วยชื่อ endpoint เช่น address-book เครื่องหมาย ? หลังชื่อพารามิเตอร์หมายถึงเลือกส่งได้ ส่งพารามิเตอร์ GET ใน query string และส่ง POST เป็น JSON object", "Search by endpoint, such as address-book. A trailing ? marks an optional parameter. Send GET parameters in the query string and POST parameters as a JSON object.")],
+            code: Object.entries(guide.operations).map(([op, params]) =>
+              [op, ...Object.entries(params).map(([key, value]) => `  ${key}  ${value}`)].join("\n")
+            ).join("\n\n"),
+          };
+          return [role, [...guide.topics, reference]];
+        })));
+        if (version !== generation) return;
+        $("view").innerHTML = `<div class="guide stack"><div class="toolbar panel">${isAdmin
+          ? `<label>${t("เลือกคู่มือ", "Guide")} <select id="guideRole"><option value="admin">${t("ผู้ดูแลระบบ", "Administrator")}</option><option value="user">${t("ผู้ใช้งานทั่วไป", "Standard user")}</option></select></label>`
+          : `<strong>${t("คู่มือผู้ใช้งานทั่วไป", "Standard user guide")}</strong>`}${search("guideSearch", t("ค้นหาในคู่มือ", "Search the guide"))}</div><div id="topics" class="panel"></div></div>`;
+        const saved = history.state?.guide;
+        if (isAdmin && saved?.role === "user") $("guideRole").value = "user";
+        $("guideSearch").value = saved?.query || "";
+        const panel = $("topics");
+        function remember() {
+          if (!panel.isConnected || route !== "docs") return;
+          const guide = {
+            role: isAdmin ? $("guideRole").value : "user",
+            query: $("guideSearch").value,
+            open: [...panel.querySelectorAll("details[open]")].map((d) => Number(d.dataset.topic)),
+          };
+          history.replaceState({ ...history.state, guide }, "");
+        }
+        function draw(openTopics) {
+          const role = isAdmin ? $("guideRole").value : "user";
+          const query = $("guideSearch").value.trim().toLocaleLowerCase();
+          const topics = guides[role];
+          $("topics").innerHTML = topics.map((topic, i) => {
+            if (![topic.title, ...topic.steps, topic.code || ""].join(" ").toLocaleLowerCase().includes(query)) return "";
+            const target = isAdmin && role === "user" && topic.route === "devices" ? "mine" : topic.route;
+            const expanded = Array.isArray(openTopics) ? openTopics.includes(i) : query || i === 0;
+            return `<details data-topic="${i}" ${expanded ? "open" : ""}><summary>${esc(topic.title)}</summary>
+             <ol>${topic.steps.map((step) => `<li>${esc(step)}</li>`).join("")}</ol>
+             ${topic.code ? `<pre><code>${esc(topic.code)}</code></pre>` : ""}
+             ${(topic.links || []).map(link => `<a class="topic-link" href="${esc(link.url)}" target="_blank" rel="noopener noreferrer">${esc(link.label)} ↗</a>`).join("")}
+             ${target ? `<a class="topic-link" href="#${target}">${esc(availablePages[target][0])} →</a>` : ""}</details>`
+          }).join("") || empty("docs", t("ไม่พบหัวข้อ", "No matching topics"), t("ลองค้นหาด้วยคำอื่น", "Try a different search term."));
+        }
+        panel.addEventListener("toggle", remember, true);
+        $("guideSearch").oninput = () => { draw(); remember(); };
+        if (isAdmin) $("guideRole").onchange = () => {
+          $("guideSearch").value = "";
+          draw();
+          remember();
+        };
+        if (location.hash === "#docs/tailscale" && !saved) {
+          const edition = isAdmin ? "admin" : "user";
+          const index = guides[edition].findIndex(topic => topic.id === "tailscale");
+          draw([index]);
+          panel.querySelector(`[data-topic="${index}"] summary`)?.focus();
+        } else draw(saved?.open);
+      }
+
+      async function navigate() {
+        const key = location.hash === "#docs/tailscale" ? "docs" : location.hash.slice(1);
+        route = Object.hasOwn(availablePages, key) ? key : isAdmin ? "overview" : "devices";
+        if (key !== route) history.replaceState(null, "", "#" + route);
+        clearTimeout(codeExpiryTimer);
+        const version = ++generation;
+        $("approvals").open = false;
+        closeDrawer();
+        if ($("modal").open) $("modal").close();
+        $("account").open = false;
+        const [title, description] = availablePages[route];
+        document.title = title + " · RustDesk";
+        $("title").textContent = $("crumb").textContent = title;
+        $("description").textContent = description;
+        document.querySelectorAll(".nav a").forEach((a) => {
+          if (a.hash === "#" + route) a.setAttribute("aria-current", "page");
+          else a.removeAttribute("aria-current");
+        });
+        $("pageaction").replaceChildren();
+        $("view").onclick = null;
+        $("view").innerHTML = skeleton;
+        window.scrollTo(0, 0);
+        if (version > 1) $("title").focus({ focusVisible: false });
+        try {
+          await { overview, setup, devices, mine: devices, addressbook, groups, logs, users, codes, audit, docs }[route](version);
+        } catch (e) {
+          if (version === generation) {
+            $("view").innerHTML =
+              `<div class="panel pad stack">${empty(route, t("โหลดข้อมูลไม่สำเร็จ", "Unable to load data"), e.message)}<button id="retry">${t("ลองอีกครั้ง", "Try again")}</button></div>`;
+            $("retry").onclick = navigate;
+            toast(e.message, true);
+          }
+        }
+      }
+      window.addEventListener("hashchange", navigate);
+      setInterval(updateTime, 1000);
+      setInterval(() => {
+        if (route === "overview") loadOverview();
+      }, 15000);
+      for (const id of ["serverSettings", "changepw", "recoveryEmail"]) $(id).hidden = true;
+      for (const link of document.querySelectorAll(".guide-link")) link.href = lang === "en" ? "en.html" : "./";
+      document.querySelector('#approvals a[href="#users"]').hidden = true;
+      navigate();
+    </script>
+  </body>
+</html>
