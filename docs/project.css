@@ -1,3 +1,15 @@
+@font-face {
+  font-family: "Kanit";
+  src: url("fonts/Kanit-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Kanit";
+  src: url("fonts/Kanit-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-display: swap;
+}
 :root{--paper:#f4f2ec;--ink:#151513;--red:#cf3215;--line:#aaa79e;--mist:#e5e2da;--mono:"IBM Plex Mono",Consolas,monospace}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;color:var(--ink);background:var(--paper);font:1rem/1.65 Arial,"Leelawadee UI",sans-serif}
 header,main,footer{max-width:1480px;margin:auto;padding-inline:clamp(16px,5vw,76px)}header{min-height:74px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--ink)}
@@ -22,7 +34,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{o
 
 /* Thai marks need natural tracking and room above and below each line. */
 html:lang(th) body {
-  font-family: "Leelawadee UI", Thonburi, "Noto Sans Thai", Tahoma, sans-serif;
+  font-family: "Kanit", "Leelawadee UI", Thonburi, "Noto Sans Thai", Tahoma, sans-serif;
   line-height: 1.75;
 }
 html:lang(th) :is(.hero h1, header strong, .brand) {
