@@ -33,9 +33,16 @@ page = page[:start] + """      const availablePages = {overview: pages.overview,
 start = page.index("        let res;", page.index("async function api("))
 end = page.index("        if (approvalRead &&", start)
 page = page[:start] + "        const data = await demoData(path, body);\n" + page[end:]
-replace_once('<div id="content">', '''<div id="content"><p class="hint" style="margin:0 0 1rem">
-          <b data-en="Interactive demo">เดโมแอปจริง</b> · <span data-en="Sample data resets on reload.">ใช้ข้อมูลตัวอย่าง รีโหลดเพื่อเริ่มใหม่</span>
-          · <a class="guide-link" href="./" data-en="Project guide">คู่มือโครงการ</a></p>''')
+replace_once('</style>', '''  .demo-navigation {display:flex; flex-wrap:wrap; align-items:center; gap:.5rem 1rem; margin-bottom:1rem}
+      .demo-home {display:inline-flex; align-items:center; gap:.55rem; min-height:44px; padding:0 1rem;
+        border:1px solid var(--accent); border-radius:8px; background:var(--surface); color:inherit;
+        font-weight:650; text-decoration:none}
+      .demo-home:hover {background:var(--soft); text-decoration:underline}
+    </style>''')
+replace_once('<div id="content">', '''<div id="content"><div class="demo-navigation">
+          <a class="guide-link demo-home" href="./"><span aria-hidden="true">←</span><span data-en="Back to project home">กลับหน้าแรกโครงการ</span></a>
+          <span class="hint"><b data-en="Interactive demo">เดโมแอปจริง</b> · <span data-en="Sample data resets on reload.">ใช้ข้อมูลตัวอย่าง รีโหลดเพื่อเริ่มใหม่</span></span>
+        </div>''')
 replace_once('href="/logout" data-en="Sign out">ออกจากระบบ', 'class="guide-link" href="./" data-en="Exit demo">ออกจากเดโม')
 replace_once('href="#docs/tailscale"', 'href="${lang === \'en\' ? \'en.html\' : \'./\'}#connect"')
 replace_once('      navigate();\n    </script>', '''      for (const id of ["serverSettings", "changepw", "recoveryEmail"]) $(id).hidden = true;

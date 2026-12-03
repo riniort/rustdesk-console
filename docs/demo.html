@@ -1190,6 +1190,11 @@ async function demoData(path, body) {
       .directory-row > div {min-width:0; max-width:100%}
       .group-role {display:flex;align-items:center;justify-content:space-between;gap:8px;overflow-wrap:anywhere}
       .group-members {display:grid; gap:6px; max-height:35vh; overflow:auto; border:1px solid var(--line); border-radius:8px}
+      .demo-navigation {display:flex; flex-wrap:wrap; align-items:center; gap:.5rem 1rem; margin-bottom:1rem}
+      .demo-home {display:inline-flex; align-items:center; gap:.55rem; min-height:44px; padding:0 1rem;
+        border:1px solid var(--accent); border-radius:8px; background:var(--surface); color:inherit;
+        font-weight:650; text-decoration:none}
+      .demo-home:hover {background:var(--soft); text-decoration:underline}
     </style>
   </head>
   <body>
@@ -1265,9 +1270,10 @@ async function demoData(path, body) {
       </div>
     </header>
     <main>
-      <div id="content"><p class="hint" style="margin:0 0 1rem">
-          <b data-en="Interactive demo">เดโมแอปจริง</b> · <span data-en="Sample data resets on reload.">ใช้ข้อมูลตัวอย่าง รีโหลดเพื่อเริ่มใหม่</span>
-          · <a class="guide-link" href="./" data-en="Project guide">คู่มือโครงการ</a></p>
+      <div id="content"><div class="demo-navigation">
+          <a class="guide-link demo-home" href="./"><span aria-hidden="true">←</span><span data-en="Back to project home">กลับหน้าแรกโครงการ</span></a>
+          <span class="hint"><b data-en="Interactive demo">เดโมแอปจริง</b> · <span data-en="Sample data resets on reload.">ใช้ข้อมูลตัวอย่าง รีโหลดเพื่อเริ่มใหม่</span></span>
+        </div>
         <div class="row spread wrap heading">
           <div>
             <h1 id="title" tabindex="-1"></h1>
