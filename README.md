@@ -1,8 +1,8 @@
-# rustdesk-console
+# RustDesk Console
 
 A web console for a self-hosted **RustDesk Server OSS** (hbbs/hbbr).
 
-[Project website](https://riniort.github.io/rustdesk-console/)
+[คู่มือภาษาไทย](https://riniort.github.io/rustdesk-console/) · [English guide](https://riniort.github.io/rustdesk-console/en.html) · [เดโมภาษาไทย](https://riniort.github.io/rustdesk-console/demo.html?lang=th&launch=1) · [English demo](https://riniort.github.io/rustdesk-console/demo.html?lang=en&launch=1)
 
 ## What it does
 
@@ -10,8 +10,15 @@ A web console for a self-hosted **RustDesk Server OSS** (hbbs/hbbr).
 - Shows the latest container logs.
 - Lists registered devices. It reads a copy of `db_v2.sqlite3`, never the live database.
 - Shows client settings (ID server for LAN / Tailscale / internet, plus the key) with copy buttons.
-- Administrators use a password plus TOTP 2FA. While email recovery is not configured (no SMTP settings), 2FA is mandatory for standard users too: new signups go straight to authenticator setup, and existing standard users without 2FA must enroll at their next sign-in. Standard users sign in with **either** their password **or** the authenticator code, and can set a new password at `/reset` with their username and an authenticator code (other sessions are signed out). Code-only attempts count toward the usual 15-minute lock and are also capped at 10 failures per account per day; administrators always need password + code and cannot use `/reset`. Administrators can also set a new password for any other account (Users → account menu → **Set new password**, API `POST /api/users/set-password`), confirmed with their own fresh 2FA code; the account is signed out everywhere and keeps its 2FA setup. Standard accounts can rename and annotate devices assigned to them, view client connection settings, change their own password and enable 2FA from their account menu. Sign-in locks after 5 failed tries within 15 minutes. An IP lock is absolute. While a username is locked, its owner can still sign in with the correct password and a valid 2FA code, so outsiders cannot lock an administrator out. Admins can add or delete accounts, reset a user's 2FA and change their own password.
-- Every sign-in and action goes to the audit log (`console-data/audit.log`).
+- Users can rename their devices and organize contacts in personal and shared address books. Administrators manage ownership, groups and approval requests.
+- The audit log records sign-ins and administrative changes in `console-data/audit.log`.
+
+## Sign-in and account recovery
+
+- **Administrators** sign in with a password and a TOTP authenticator code. They can reset another account’s password from **Users → Set new password** with their own fresh code (`POST /api/users/set-password`). This signs the account out everywhere and preserves its authenticator.
+- **Standard users** can sign in with their password or, after enrollment, their authenticator code alone. When email recovery is unconfigured, authenticator enrollment is required. Immediately approved signups enroll during signup. Pending accounts enroll at sign-in after approval.
+- **Password reset** at `/reset` lets an enrolled standard user set a new password with their username and authenticator code. Administrators use [email recovery](#email-recovery) or another administrator’s help.
+- **Sign-in limits** apply after five failed attempts in 15 minutes. An IP lock blocks all sign-ins from that address. During a username lock, the owner can still sign in from an unlocked IP with the correct password and a valid enrolled code. Code-only attempts also have a limit of 10 failures per account in 24 hours.
 
 ## Layout
 
@@ -29,7 +36,7 @@ tests/              python -m unittest discover -s tests -v
 
 ## Security notes
 
-- The console listens on `127.0.0.1:21180` only. It is reachable solely through the Cloudflare tunnel (`rustdesk.example.com` → `http://localhost:21180`).
+- The console listens on `127.0.0.1:21180` only. For browser access, this setup uses an HTTPS Cloudflare Tunnel from the host (`rustdesk.example.com` → `http://localhost:21180`).
 - The console mounts `/var/run/docker.sock`, which is root-equivalent on the NAS. So:
   - 2FA is mandatory for administrators. Existing accounts retain the administrator role. New accounts default to standard users.
   - Only the containers named in `CONTAINERS` can be controlled, and only with start/stop/restart.
@@ -38,15 +45,23 @@ tests/              python -m unittest discover -s tests -v
 
 ## First-time setup
 
-1. Create `.env` from `.env.example`. Generate `SESSION_SECRET` and `SETUP_TOKEN`.
-2. In Container Manager, build and start the project.
-3. Add the Cloudflare tunnel route `rustdesk.example.com` → `http://localhost:21180`.
-4. Open `https://rustdesk.example.com/setup`, enter the setup token, then create the admin account.
-5. Scan the QR code with an authenticator app.
+On a Linux host with Docker and Compose, or a Synology NAS with Container Manager, start with a fresh project directory. The supplied Compose file uses host networking.
+
+1. Clone the repository and copy the environment template.
+
+   ```sh
+   git clone https://github.com/riniort/rustdesk-console.git
+   cd rustdesk-console
+   cp .env.example .env
+   ```
+
+2. Edit `.env`. Set `PUBLIC_URL` to your console’s HTTPS origin. Replace the example RustDesk addresses with hosts your clients can reach and leave unused network options empty. Generate `SESSION_SECRET` and `SETUP_TOKEN` separately, for example by running `python3 -c "import secrets; print(secrets.token_urlsafe(48))"` twice.
+3. Run `docker compose up -d --build` from the project directory, or build and start the project in Container Manager.
+4. Configure the tunnel on the host to forward your console hostname to `http://127.0.0.1:21180`. Open `/setup` at your HTTPS origin, enter the setup token, create the first administrator and scan the authenticator QR code. For an existing installation’s backup, see [Console settings backup](#console-settings-backup).
 
 ## Standard account registration
 
-Public registration is **closed by default**: the sign-in page shows no signup link until an administrator turns on a signup method in **Server settings → Registration settings**. Once it is on, visitors can select **Create an account** from the sign-in page. A signup without a code waits for an administrator to approve it in **Users**, with at most 50 requests waiting at a time. A valid organization code grants standard access immediately. Administrators configure these routes in **Server settings → Registration settings**. Turning off approval applies to future requests. Turning off both signup methods closes registration.
+Public registration is **closed by default**: the sign-in page shows no signup link until an administrator turns on a signup method in **Server settings → Registration settings**. Once it is on, visitors can select **Create an account** from the sign-in page. When signup without a code is enabled, the approval setting determines whether new accounts can sign in immediately or must wait for an administrator in **Users**. Up to 50 signups can wait for approval at once. A valid organization code grants standard access immediately. Administrators configure these routes in **Server settings → Registration settings**. Turning off approval applies to future requests. Turning off both signup methods closes registration.
 
 Under **Signup codes**, administrators can generate a labeled, reusable code with an expiry date and time (default 30 days ahead) or choose **Never expires**, copy it on creation, edit its nickname, revoke it, or permanently delete it. Deletion removes the code from the list and prevents further registrations with it. The stored record contains a digest. Revocation blocks future signups while keeping existing accounts active. Console backups preserve registration policy and pending approval status. Issue new organization codes after restoring a backup.
 
@@ -77,8 +92,6 @@ Startup reports whether email recovery is configured and warns about incomplete 
 
 From the sign-in page, enter the username and verified email to request a 15-minute link. A successful reset invalidates outstanding links and sessions. The owner can keep their existing authenticator or explicitly reset it. Administrators must enroll again before accessing the console after a 2FA reset. Control of the verified mailbox therefore grants account recovery, including for administrators. Accounts without a verified address need another administrator for 2FA reset.
 
-
-
 ## Device ownership
 
 Administrators assign, transfer or unassign registered devices from Devices → Edit. Devices start unassigned and visible only to administrators. The owner and administrators can edit the console display name and note. These fields are stored in `console-data/devices.json`; the RustDesk database, client names and remote-access permissions are unchanged.
@@ -101,6 +114,10 @@ Every signed-in account has a personal address book for display names and RustDe
 
 For direct IPv4 access from outside the office, the server-side router needs a reachable public IPv4 address. Forward the ports above to the NAS LAN address and allow them through the NAS firewall. With ISP carrier-grade NAT (CGNAT), forwarding on the office router alone is insufficient. Use the organization's Tailscale connection or arrange a reachable public address with the ISP. LAN clients use the NAS LAN address directly. The Cloudflare tunnel in this project serves the web console only.
 
+## Client setup
+
+On each device, select a reachable network in **Client setup** and choose **Copy server config**, or copy the contents of the downloaded text file. In RustDesk, open **Settings → Network → Unlock → Import Server Config** and apply. For manual entry use the displayed ID server, relay and public key. The OSS client API field stays empty. Under **Diagnose DNS, ports and relay**, run the PowerShell command on each device and paste its output to compare time-stamped DNS/TCP results with the client log. Review the generated summary before sharing it.
+
 ## เรียก API จาก AI หรือสคริปต์
 
 ในแท็บคอนโซลที่ล็อกอินแล้ว ใช้ JavaScript ด้านล่างได้โดยตรง คำสั่งแรกคืนชื่อบัญชี บทบาท และรายการคำสั่งพร้อมพารามิเตอร์ของบัญชีนั้น
@@ -114,11 +131,15 @@ const { devices } = await client.call("GET /api/devices");
 ตัวอย่างการแก้ชื่อเครื่อง ใช้ค่า `device_key` และ `revision` จากรายการเครื่องที่บัญชีนี้จัดการได้
 
 ```js
-await client.call("POST /api/devices", {
-  device_key: device.device_key, // device คือเครื่องที่เลือกจาก devices
-  revision: device.revision,
-  name: "เครื่องฝ่ายบัญชี"
-});
+const selectedId = "YOUR_RUSTDESK_ID"; // แทนด้วย ID ของเครื่องที่ต้องการเปลี่ยนชื่อ
+const device = devices.find(item => String(item.id) === selectedId);
+if (device) {
+  await client.call("POST /api/devices", {
+    device_key: device.device_key,
+    revision: device.revision,
+    name: "เครื่องฝ่ายบัญชี"
+  });
+}
 ```
 
 **คู่มือสำหรับ AI** อ่านฟิลด์ `documentation` จาก `describe()` หรือ `GET /api/session` ก่อนเลือกคำสั่ง จากนั้นเรียก `GET /api/docs` เพื่ออ่านขั้นตอนตามบทบาทของบัญชี ค่าเริ่มต้นเป็นภาษาไทย ใช้ `?lang=en` สำหรับภาษาอังกฤษ ผู้ดูแลเลือกคู่มือผู้ใช้ทั่วไปได้ด้วย `?role=user`
@@ -130,8 +151,6 @@ const parameters = guide.operations["POST /api/address-book"];
 ```
 
 หน้า **คู่มือ** ในคอนโซลค้นหาด้วยชื่อ endpoint เช่น `address-book` ได้ ทั้งหน้าเว็บและ `GET /api/docs` ใช้รายการคำสั่งชุดเดียวกัน คู่มือฉบับผู้ใช้ทั่วไปที่แอดมินเลือกดูแสดงคำสั่งพื้นฐาน ส่วนคู่มือที่ผู้ดูแลกลุ่มเปิดด้วยบัญชีตนเองแสดงคำสั่งจัดการสมาชิกเพิ่มด้วย
-
-On each device, select a reachable network in **Client setup** and choose **Copy server config**, or copy the contents of the downloaded text file. In RustDesk, open **Settings → Network → Unlock → Import Server Config** and apply. For manual entry use the displayed ID server, relay and public key. The OSS client API field stays empty. Under **Diagnose DNS, ports and relay**, run the PowerShell command on each device and paste its output to compare time-stamped DNS/TCP results with the client log. Review the generated summary before sharing it.
 
 For directory integrations, read `GET /api/address-book` and check each book’s `editable` flag. Group moderators can discover `GET /api/groups` and `POST /api/groups/members` in their own guide. A moderator's groups response lists only the standard-user members of the groups they manage, never the full account list or administrator names. Membership updates take the group revision, `members` (the visible account IDs to keep, including every existing moderator) and optionally `add` (up to 20 standard-user usernames typed by the moderator). Unknown, pending and administrator names all return the same "not found" error, lookups are rate-limited, and administrators who are members stay in the group untouched. After a 409, reload the group and review concurrent changes before saving.
 
