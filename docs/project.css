@@ -19,3 +19,22 @@ a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{o
   .button,.primary,.agent-setup button{transition:background-color .18s ease}
 }
 @keyframes enter-panel{from{opacity:.45;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+/* Thai marks need natural tracking and room above and below each line. */
+html:lang(th) body {
+  font-family: "Leelawadee UI", Thonburi, "Noto Sans Thai", Tahoma, sans-serif;
+  line-height: 1.75;
+}
+html:lang(th) :is(.hero h1, header strong, .brand) {
+  font-family: Arial, sans-serif;
+}
+html:lang(th) :is(.lab h1, .guide h2, .preview h2, .workbench h2) {
+  letter-spacing: normal;
+  line-height: 1.45;
+}
+html:lang(th) .lab h1 {
+  font-size: clamp(2.3rem, 6vw, 5.5rem);
+}
+html:lang(th) .intro p { max-width: 34rem; }
+html:lang(th) .phrase { display: inline-block; }
+html:lang(th) .guide p { overflow-wrap: anywhere; }
